@@ -97,7 +97,7 @@ Invoke-Command -ComputerName CORE1 -ScriptBlock {
 | CREATOR OWNER | Full control | **Ainult alamkaustad ja failid** |
 | PERENIMI\\DL\_Isiklik\_Ketas | Traverse folder, List folder / read data, Read attributes, Create folders / append data | **Ainult see kaust** |
 
-Kasutaja võib juurkausta luua kausta. Loodud kausta omanikuks saab tema ja CREATOR OWNER annab talle sellele kaustale täieliku õiguse. Teiste kaustadele tal õigust pole, ABE peidab need ka nimekirjast.
+Need õigused lubavad sisselogimisskriptil (22.9) kasutaja esimesel sisselogimisel tema kausta **automaatselt luua**. Skript töötab kasutaja nimel, seega saab loodud kausta omanikuks see kasutaja ja CREATOR OWNER annab talle sellele kaustale täieliku õiguse. Teiste kasutajate kaustadele tal õigust pole ja ABE peidab need ka nimekirjast. Kasutaja ise ega administraator ei pea kausta käsitsi looma.
 
 **Variant A: GUI**
 

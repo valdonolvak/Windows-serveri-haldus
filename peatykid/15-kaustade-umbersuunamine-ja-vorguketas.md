@@ -75,7 +75,7 @@ Get-ADGroupMember DL_Kaustade_Suunamine -Recursive | Select-Object SamAccountNam
 | PERENIMI\\DL\_Kaustade\_Suunamine | List folder / read data, Create folders / append data, Traverse folder, Read attributes | **Ainult see kaust** |
 | Jagamine `Kasutajad$` | Authenticated Users: Full control (piirab NTFS), ABE sees | — |
 
-Kuidas see töötab: Mari saab juurkausta luua kausta (`Create folders`). Loodud kausta omanikuks saab Mari ning *CREATOR OWNER* reegel muutub tema jaoks täielikuks õiguseks just sellele kaustale. Teised kasutajad ei saa Mari kausta avada, sest nende õigus juurkaustas kehtib „ainult sellele kaustale“. ABE peidab teiste kaustad ka nimekirjast.
+Kuidas see töötab: kui Mari esimest korda sisse logib, loob kaustade ümbersuunamine (GPO, 15.4) talle juurkausta automaatselt oma kausta – Mari nimel, seepärast on vaja õigust `Create folders`. Loodud kausta omanikuks saab Mari ning *CREATOR OWNER* reegel muutub tema jaoks täielikuks õiguseks just sellele kaustale. Teised kasutajad ei saa Mari kausta avada, sest nende õigus juurkaustas kehtib „ainult sellele kaustale“. ABE peidab teiste kaustad ka nimekirjast.
 
 > **NB!** Allpool on sama töö kahel viisil: **A) GUI** ja **B) PowerShell (icacls)**. Piisab ühest – kui teed GUI juhendi järgi, pole käsurea osa vaja (ja vastupidi).
 
