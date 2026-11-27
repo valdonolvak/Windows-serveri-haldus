@@ -75,6 +75,10 @@ Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
 4. *Other Settings*: märgi **Enable access-based enumeration**.
 5. *Permissions → Customize permissions... →* vahekaart *Share*: eemalda *Everyone*, lisa **Authenticated Users: Full Control** (tegeliku ligipääsu piiravad NTFS-õigused) → OK → *Create*.
 
+![Skeem · New Share Wizard: Kasutajad$](joonised/22-skeem-jagamine.png)
+
+*Skeem · New Share Wizard: Kasutajad$*
+
 **Variant B: PowerShell**
 
 ```powershell
@@ -105,6 +109,10 @@ Kasutaja võib juurkausta luua kausta. Loodud kausta omanikuks saab tema ja CREA
 6. *Add* → `DL_Isiklik_Ketas` → *Applies to*: **This folder only** → *Show advanced permissions* → jäta märgituks ainult **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK.
 7. *Apply* → OK. Kontroll: aknas on täpselt neli kirjet, *Inherited from* = None (vt skeemid peatükis 15.3).
 
+![Skeem · NTFS: Permission Entry, DL_Isiklik_Ketas](joonised/22-skeem-ntfs-ryhm.png)
+
+*Skeem · NTFS: Permission Entry, DL_Isiklik_Ketas*
+
 **Variant B: PowerShell (icacls)**
 
 ```powershell
@@ -123,6 +131,10 @@ Invoke-Command -ComputerName CORE1 -ScriptBlock {
 1. DC1: *Tools → File Server Resource Manager* → paremklikk *File Server Resource Manager (Local)* → **Connect to Another Computer** → `CORE1`.
 2. *Quota Management → Quota Templates* → paremklikk **Create Quota Template...** → *Template name* `Kasutaja 100 MB`, *Limit* **100 MB**, **Hard quota** → soovi korral *Add...* lävi 85% (*Event Log → Send warning to event log*) → OK.
 3. *Quota Management → Quotas* → paremklikk **Create Quota...** → *Quota path* `F:\Kasutajad` → **Auto apply template and create quotas on existing and new subfolders** → *Derive properties from this quota template*: `Kasutaja 100 MB` → *Create* (vt skeem peatükis 13.4).
+
+![Skeem · FSRM: Create Quota (automaatkvoot)](joonised/13-skeem-fsrm-kvoot.png)
+
+*Skeem · FSRM: Create Quota (automaatkvoot)*
 
 **Variant B: PowerShell**
 
@@ -145,6 +157,10 @@ Kaks seadet: arvuti ootab sisselogimisel võrku (muidu ei pruugi GPO esimesel ko
 2. *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
 3. *Computer Configuration → Policies → Administrative Templates → System → Group Policy* → **Configure Logon Script Delay** → *Enabled*, *minutes* **0**.
 4. Sulge redaktor → paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `C_Sisselogimine`.
+
+![Skeem · GPO: Configure Logon Script Delay](joonised/22-skeem-skripti-viivitus.png)
+
+*Skeem · GPO: Configure Logon Script Delay*
 
 **Variant B: PowerShell**
 
@@ -182,6 +198,14 @@ Kausta loob kasutaja ise (tema õigustega), seetõttu saab ta selle omanikuks ja
 5. Vahekaart **Delegation** → *Add...* → `Authenticated Users` → **Read** (MS16-072 järel loeb kasutaja GPO-d arvutikonto kaudu; ilma selleta ei rakendu GPO kellelegi).
 6. Paremklikk OU-l `Labor → Kasutajad` → **Link an Existing GPO...** → `U_Isiklik_Ketas_Z`.
 
+![Skeem · GPO: Logon Properties (skript)](joonised/22-skeem-logon-skript.png)
+
+*Skeem · GPO: Logon Properties (skript)*
+
+![Skeem · GPMC: Scope ja turvafilter](joonised/22-skeem-turvafilter.png)
+
+*Skeem · GPMC: Scope ja turvafilter*
+
 **Variant B: PowerShell**
 
 ```powershell
@@ -207,6 +231,10 @@ Skripti **registreerimine** GPO-s (samm 3 GUI-s) on lihtsaim teha GPMC-s: PowerS
 5. Kopeeri `Z:`-le üle 100 MB faile – kopeerimine katkeb teatega, et ruumi pole.
 6. Ava `\\core1.perenimi.local\Kasutajad$` – näha on ainult oma kaust; teise kasutaja kaust annab *Access denied*.
 7. Logi sisse kasutajana, kes **ei** kuulu rühma: `Z:` ei teki ja `gpresult /r` näitab GPO-d *Denied GPOs* all (*Security Filtering*).
+
+![Skeem · Tulemus: Z: ketas Exploreris](joonised/22-skeem-tulemus-z.png)
+
+*Skeem · Tulemus: Z: ketas Exploreris*
 
 ### 22.11 Tõrkeotsing
 
