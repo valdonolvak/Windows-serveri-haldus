@@ -8,4 +8,4 @@
 
 ---
 
-[← 21. WiFi ja 802.1X: NPS ja RADIUS](21-wifi-8021x-nps.md) · [Sisukord](../README.md)
+[← 22. Lisa: isiklik võrguketas Z:](22-isiklik-vorguketas-z.md) · [Sisukord](../README.md)

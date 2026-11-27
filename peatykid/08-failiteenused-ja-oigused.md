@@ -102,6 +102,8 @@ icacls F:\Osakonnad\Raamatupidamine                       # vaata tulemust
 
 Isiklik kaust on igale kasutajale oma kaust serveris. Vanem viis on määrata see kasutaja omadustes (ADUC → *Profile* → *Home folder*), kuid see nõuab iga kasutaja juures käsitööd. Selles materjalis tehakse isiklikud kaustad Osa II peatükis 15 täielikult GPO-ga: Töölaud ja Dokumendid suunatakse serverisse, kasutaja kaust `F:\Kasutajad\<kasutaja>` luuakse esimesel sisselogimisel automaatselt, see kaardistatakse võrgukettaks `H:` ja FSRM piirab selle 100 MB-ga.
 
+> **Kiire tee:** kui vaja on ainult isiklikku võrguketast (nt `Z:`), mis luuakse automaatselt ja on 100 MB kvoodiga, ilma kaustade ümbersuunamise ja DFS-ita, siis on kõik sammud koos lisapeatükis [22. Lisa: isiklik võrguketas Z: ühes juhendis](22-isiklik-vorguketas-z.md).
+
 ### 8.6 Varjukoopiad (Shadow Copies)
 
 *Volume Shadow Copy Service* teeb ketta seisust ajastatud hetktõmmiseid. Kasutaja saab ise kustutatud või rikutud faili taastada: paremklikk kaustal → *Properties → Previous Versions*. See **ei asenda varundust**, sest koopiad asuvad samal kettal.

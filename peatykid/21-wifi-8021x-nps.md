@@ -149,4 +149,4 @@ NPS-i otsused on DC1 **Security** logis: **6272** = ligipääs lubatud, **6273**
 
 ---
 
-[← 20. WSUS – uuenduste tsentraalne haldus](20-wsus.md) · [Sisukord](../README.md) · [Osa II allikad →](22-osa-2-allikad.md)
+[← 20. WSUS – uuenduste tsentraalne haldus](20-wsus.md) · [Sisukord](../README.md) · [22. Lisa: isiklik võrguketas Z: →](22-isiklik-vorguketas-z.md)
