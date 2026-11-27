@@ -187,7 +187,7 @@ net use Z: /delete /y >nul 2>&1
 net use Z: "%JUUR%\%USERNAME%" /persistent:no
 ```
 
-Kausta loob kasutaja ise (tema õigustega), seetõttu saab ta selle omanikuks ja CREATOR OWNER reegel kehtib. FSRM märkab uue kausta ja paneb sellele kohe 100 MB kvoodi.
+Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselogimisel**. Kui kasutaja logib domeeni esimest korda ja kausta `F:\Kasutajad\<kasutajanimi>` veel pole, loob skript selle; järgmistel kordadel on kaust olemas ja skript ainult kaardistab `Z:`. Skript töötab sisse loginud kasutaja nimel (tema õigustega), seetõttu saab loodud kausta omanikuks see kasutaja ja CREATOR OWNER reegel annab talle kaustale täisõiguse. FSRM märkab uue kausta ja paneb sellele kohe 100 MB kvoodi.
 
 **Variant A: GUI**
 
