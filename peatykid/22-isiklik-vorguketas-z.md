@@ -65,6 +65,8 @@ Add-ADGroupMember DL_Isiklik_Ketas -Members GG_IT, GG_Raamatupidamine, GG_Myyk
 
 Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
 
+> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Õpilased` ja `Kasutajad → Õpetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Õpilased` ja `Õpetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.12.
+
 ### 22.5 Samm 3: kaust ja jagamine `Kasutajad$`
 
 **Variant A: GUI**
@@ -248,6 +250,80 @@ Skripti **registreerimine** GPO-s (samm 3 GUI-s) on lihtsaim teha GPMC-s: PowerS
 | Skript ei käivitu üldse | Fail pole GPO *Logon* kaustas või pole *Add...* kaudu registreeritud; vaata kliendil `gpresult /h C:\gp.html` → *Scripts* |
 
 **Kontrollküsimused:** miks kasutatakse siin skripti, mitte ainult GPP *Drive Maps*-i? Mis tagab, et kasutaja ei näe teiste kaustu? Miks on GPO vahekaardil *Delegation* vaja *Authenticated Users: Read* õigust?
+
+### 22.12 Lisavõimalus: õpilased 100 MB, õpetajad 200 MB
+
+FSRM-i kvoot on seotud **kaustaga**, mitte kasutaja ega rühmaga. Seetõttu ei saa üks automaatkvoot anda eri rühmadele eri mahtu. Lahendus: kaks juurkausta, kummalgi oma automaatkvoot, ja skript valib kasutaja rühma järgi õige juurkausta.
+
+| Kaust | Kes saab sinna oma kausta luua | Automaatkvoot |
+| --- | --- | --- |
+| `F:\Kasutajad` | mitte keegi (ainult läbimine) | puudub |
+| `F:\Kasutajad\Opilased` | `DL_Isiklik_Opilased` | mall „Opilane 100 MB“ |
+| `F:\Kasutajad\Opetajad` | `DL_Isiklik_Opetajad` | mall „Opetaja 200 MB“ |
+
+Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (kasutajad võivad asuda OU-des `Õpilased` ja `Õpetajad`), need on vastavalt rühmades `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad`, ning mõlemad DL-rühmad on rühma `DL_Isiklik_Ketas` liikmed. Nii jääb GPO turvafilter (22.9) samaks.
+
+> **NB!** Kui oled 22.7 järgi juba teinud automaatkvoodi kaustale `F:\Kasutajad`, eemalda see **enne** alamkaustade loomist. Muidu saaks kaust `Opilased` ise 100 MB kvoodi, mis oleks kõigi õpilaste peale kokku. Kui seal on juba kasutajakaustu, tõsta need õigesse alamkausta.
+
+**Variant A: GUI**
+
+1. **Rühmad:** `dsa.msc` → `Labor → Ryhmad` → *New → Group*: `GG_Opilased` ja `GG_Opetajad` (**Global**, Security; kui neid veel pole) ning `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad` (**Domain local**, Security). Liikmed (*Members → Add...*): `GG_Opilased` ← õpilased; `GG_Opetajad` ← õpetajad; `DL_Isiklik_Opilased` ← `GG_Opilased`; `DL_Isiklik_Opetajad` ← `GG_Opetajad`; `DL_Isiklik_Ketas` ← `DL_Isiklik_Opilased`, `DL_Isiklik_Opetajad`.
+2. **Vana automaatkvoot maha:** `fsrm.msc` (CORE1) → *Quotas* → paremklikk `F:\Kasutajad` automaatkvoodil → **Delete**.
+3. **Kaustad:** `\\CORE1\F$\Kasutajad` alla loo kaustad `Opilased` ja `Opetajad`.
+4. **Juurkausta õigus:** `F:\Kasutajad` → *Security → Advanced* → kirje `DL_Isiklik_Ketas` → *Edit* → eemalda linnuke **Create folders / append data** (jäävad Traverse, List folder, Read attributes) → OK.
+5. **Alamkaustade õigused:** `Opilased` → *Security → Advanced → Add* → `DL_Isiklik_Opilased` → *Applies to*: **This folder only** → *Show advanced permissions*: **Traverse folder**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK. Sama kaustal `Opetajad` rühmaga `DL_Isiklik_Opetajad`. SYSTEM, Domain Admins ja CREATOR OWNER päranduvad juurkaustast.
+6. **Kvoodimallid:** *Quota Templates* → *Create Quota Template*: `Opilane 100 MB` (100 MB, Hard) ja `Opetaja 200 MB` (200 MB, Hard).
+7. **Automaatkvoodid:** *Quotas → Create Quota* → `F:\Kasutajad\Opilased` → **Auto apply template...** → `Opilane 100 MB` → *Create*; sama `F:\Kasutajad\Opetajad` → `Opetaja 200 MB`.
+8. **Skript:** asenda GPO `U_Isiklik_Ketas_Z` kaustas (*Logon → Show Files...*) fail `Isiklik_Z.cmd` allpool oleva uue versiooniga. GPO-s endas midagi muuta pole vaja.
+
+**Variant B: PowerShell**
+
+```powershell
+# Rühmad
+$ou = "OU=Ryhmad,OU=Labor,DC=perenimi,DC=local"
+"GG_Opilased","GG_Opetajad" | ForEach-Object { New-ADGroup $_ -GroupScope Global -GroupCategory Security -Path $ou }
+"DL_Isiklik_Opilased","DL_Isiklik_Opetajad" | ForEach-Object { New-ADGroup $_ -GroupScope DomainLocal -GroupCategory Security -Path $ou }
+Add-ADGroupMember DL_Isiklik_Opilased -Members GG_Opilased
+Add-ADGroupMember DL_Isiklik_Opetajad -Members GG_Opetajad
+Add-ADGroupMember DL_Isiklik_Ketas    -Members DL_Isiklik_Opilased, DL_Isiklik_Opetajad
+# Kasutajad globaalrühmadesse otse OU-de järgi
+Get-ADUser -SearchBase "OU=Õpilased,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opilased -Members $_ }
+Get-ADUser -SearchBase "OU=Õpetajad,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opetajad -Members $_ }
+
+# CORE1: kvoodid, kaustad ja õigused
+Invoke-Command -ComputerName CORE1 -ScriptBlock {
+  Remove-FsrmAutoQuota -Path F:\Kasutajad -Confirm:$false -ErrorAction SilentlyContinue
+  New-Item F:\Kasutajad\Opilased, F:\Kasutajad\Opetajad -ItemType Directory -Force | Out-Null
+  icacls F:\Kasutajad /remove:g "PERENIMI\DL_Isiklik_Ketas"
+  icacls F:\Kasutajad /grant "PERENIMI\DL_Isiklik_Ketas:(RD,X,RA)"
+  icacls F:\Kasutajad\Opilased /grant "PERENIMI\DL_Isiklik_Opilased:(RD,AD,X,RA)"
+  icacls F:\Kasutajad\Opetajad /grant "PERENIMI\DL_Isiklik_Opetajad:(RD,AD,X,RA)"
+  New-FsrmQuotaTemplate -Name "Opilane 100 MB" -Size 100MB
+  New-FsrmQuotaTemplate -Name "Opetaja 200 MB" -Size 200MB
+  New-FsrmAutoQuota -Path F:\Kasutajad\Opilased -Template "Opilane 100 MB"
+  New-FsrmAutoQuota -Path F:\Kasutajad\Opetajad -Template "Opetaja 200 MB"
+}
+```
+
+OU nimes on täpitäht (`Õpilased`). Kui sinu OU on nimega `Opilased`, muuda `-SearchBase` vastavalt.
+
+**Uus skript `Isiklik_Z.cmd`** (asendab 22.9 versiooni):
+
+```bat
+@echo off
+rem Isiklik võrguketas Z: – õpilased 100 MB, õpetajad 200 MB
+set "JUUR=\\core1.perenimi.local\Kasutajad$"
+set "ALAM=Opilased"
+whoami /groups | find /i "DL_Isiklik_Opetajad" >nul && set "ALAM=Opetajad"
+set "KAUST=%JUUR%\%ALAM%\%USERNAME%"
+if not exist "%KAUST%\" mkdir "%KAUST%"
+net use Z: /delete /y >nul 2>&1
+net use Z: "%KAUST%" /persistent:no
+```
+
+`whoami /groups` näitab ka pesastatud rühmi, seega leiab skript rühma `DL_Isiklik_Opetajad` ka siis, kui kasutaja on sinna lisatud `GG_Opetajad` kaudu. Kui kasutaja on mõlemas rühmas, saab ta õpetaja kausta (200 MB).
+
+**Kontroll:** logi sisse õpilasena – `Z:` maht on 100 MB ja kaust tekib `F:\Kasutajad\Opilased` alla; õpetajana – 200 MB ja `F:\Kasutajad\Opetajad` alla. CORE1-l: `Get-FsrmQuota -Path F:\Kasutajad\Opilased\*` ja `Get-FsrmQuota -Path F:\Kasutajad\Opetajad\*`. Õpilane ei näe kausta `Opetajad` sisu (ABE peidab kausta, millele tal õigust pole).
 
 ---
 
