@@ -8,6 +8,8 @@
 
 > Kui tegid peatüki 23 laboris juba seade 19 (LAPS), on sul põhiseadistus olemas. See peatükk lisab krüpteerimise, lugejate rühma, paroolide ajaloo, kasutusjärgse vahetuse, DSRM-i ja auditi.
 
+> LAPS kaitseb sisseehitatud administraatori **parooli**. Seda, **kes üldse** on arvutis administraator, saab keskselt piirata peatüki 23 lisaseadega 21 ([kohalike administraatorite rühma haldus](23-turvalisuse-gpo-labor.md)). Need kaks täiendavad teineteist.
+
 **Toimimisloogika ühe pildiga**
 
 ![LAPS: arvuti haldab oma admini parooli ise, AD hoiab krüpteeritud koopiat](joonised/24-tooskeem.png)

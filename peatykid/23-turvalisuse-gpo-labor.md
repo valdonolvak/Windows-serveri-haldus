@@ -39,6 +39,7 @@
 | 18 | Prindispuuler domeenikontrolleril väljas | C_Turva_DC | PrintNightmare, sunnitud autentimine (*coercion*) |
 | 19 | Windows LAPS (unikaalne kohaliku admini parool) | C_Turva_Kliendid | ühe parooliga kõigisse arvutitesse (*pass-the-hash*) |
 | 20 | Kohalike kontode võrgu- ja RDP-sisselogimise keeld | C_Turva_Kliendid | külgliikumine kohaliku administraatoriga |
+| 21 *(lisa)* | Kohalike administraatorite rühm (GPP): ainult `Domain Admins` ja `DL_Kohalikud_Adminid` | C_Kohalikud_Adminid | kasutajatel administraatoriõigused, pahavara ja mandaatide vargus |
 
 ### 23.2 GPO-de plaan
 
@@ -48,6 +49,7 @@
 | **C_Turva_Baas** | OU `Domain Controllers` **ja** OU `Labor → Arvutid` | 3–16 | Ühine baastase serveritele ja klientidele |
 | **C_Turva_DC** | OU `Domain Controllers` | 17–18 | Ainult domeenikontrolleritele mõeldud seaded |
 | **C_Turva_Kliendid** | OU `Labor → Arvutid` | 19–20 | Kohalikud kontod on ainult liikmesarvutites (DC-l kohalikke kontosid pole) |
+| **C_Kohalikud_Adminid** | OU `Labor → Arvutid` (**mitte** DC-dele) | 21 | Eraldi GPO: erandid turvafiltriga, vajadusel lihtne välja lülitada |
 
 Arvutiseaded mõjuvad arvutiobjektidele: kontrolli, et WIN11-01 ja WIN11-02 asuvad OU-s `Labor → Arvutid` (või selle alam-OU-s).
 
@@ -71,6 +73,7 @@ Arvutiseaded mõjuvad arvutiobjektidele: kontrolli, et WIN11-01 ja WIN11-02 asuv
    New-GPLink -Name C_Turva_Baas -Target $arv
    New-GPO C_Turva_DC       | New-GPLink -Target $dc
    New-GPO C_Turva_Kliendid | New-GPLink -Target $arv
+   New-GPO C_Kohalikud_Adminid | New-GPLink -Target $arv   # lisaseade 21; sisu tehakse GUI-s
    ```
 
 **Kontroll:** GPMC-s on OU `Domain Controllers` all lingid `C_Turva_Baas` ja `C_Turva_DC`, OU `Arvutid` all `C_Turva_Baas` ja `C_Turva_Kliendid`.
@@ -328,7 +331,7 @@ Set-GPRegistryValue -Name C_Turva_DC -Key "HKLM\SYSTEM\CurrentControlSet\Service
 Set-GPRegistryValue -Name C_Turva_DC -Key "HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters" -ValueName LdapEnforceChannelBinding -Type DWord -Value 2
 ```
 
-### Ülesanne 5. C_Turva_Kliendid (seaded 19–20)
+### Ülesanne 5. C_Turva_Kliendid (seaded 19–20) ja C_Kohalikud_Adminid (lisaseade 21)
 
 **19. Windows LAPS**
 
@@ -366,10 +369,114 @@ Miks: kohaliku administraatori kontoga ei saa enam võrgu kaudu teise arvutisse 
 
 > **Edasijõudnutele (tasemete mudel):** samade õigustega saab keelata ka domeeniadministraatorite sisselogimise tööjaamadesse (*Deny log on locally*, *Deny log on through Remote Desktop Services*: `Domain Admins`), et nende mandaate ei jääks klientarvutitesse. Laboris tee seda ainult siis, kui sul on tööjaamade haldamiseks eraldi administraatorikonto, muidu lukustad end ise välja.
 
+**21. Lisaseade: kohalike administraatorite rühma haldus (Group Policy Preferences)**
+
+> See seade lisandub 20 põhiseadele. Teeme selle eraldi GPO-ga `C_Kohalikud_Adminid`, et seda saaks vajadusel eraldi välja lülitada ja erandeid teha.
+
+**Probleem.** Aja jooksul satub tööjaamade kohalikku rühma **Administrators** kõiksugu liikmeid: kasutaja, kellele anti „ajutiselt“ õigused programmi paigaldamiseks, tarkvara paigaldaja lisatud rühm, unustatud kohalik konto. Iga selline liige tähendab, et:
+
+- kõik, mida kasutaja käivitab (ka pahavara e-kirja manusest), saab administraatori õigustega välja lülitada viirusetõrje, paigaldada teenuseid ja draivereid ning muuta süsteemifaile;
+- administraatori õigustega saab lugeda LSASS-i mälu (Mimikatz) ja varastada seal olevaid mandaate, ka masinasse sisse loginud helpdeski või domeeniadministraatori omi – nii algab külgliikumine üle võrgu;
+- keegi ei tea täpselt, kellel kuskil õigused on.
+
+**Lahendus.** Rühmapoliitika määrab **keskselt**, kes tohib olla iga arvuti kohalikus rühmas Administrators. Kõik muud liikmed eemaldatakse ja kui keegi lisab käsitsi uue, eemaldab GPO selle järgmisel värskendusel uuesti. See on vähimate õiguste põhimõte (*least privilege*): tavakasutaja töötab tavaõigustega ja administraatoriõigused on ainult selleks mõeldud rühmal.
+
+![Skeem · kohalik rühm Administrators enne ja pärast GPO-d](joonised/23-skeem-kohalikud-adminid.png)
+
+**Kuidas GPP *Update* töötab.** Group Policy Preferences (*GPP*) üksus **Local Group** toimingu **Update** ja märkeruutudega *Delete all member users* ning *Delete all member groups* teeb iga töötlemise ajal (käivitumisel ja umbes iga 90 minuti järel) kolm sammu:
+
+1. eemaldab rühmast kõik kasutajakontod;
+2. eemaldab rühmast kõik rühmad;
+3. lisab tagasi need liikmed, mis on GPO-s loetletud.
+
+Kõik toimub ühe töötlemise jooksul, nii et lubatud liikmed ei jää „vahepeal“ õigusteta. Sisseehitatud kohalikku kontot **Administrator** (RID 500) Windows sellest rühmast eemaldada ei lase. See jääb alati alles ja selle parooli haldab LAPS (seade 19), seega pole seda vaja liikmete loetellu lisada.
+
+> **NB! Ära kasuta toiminguid *Replace* ega *Delete*.** *Replace* kustutab rühma ja loob selle uuesti, *Delete* kustutab rühma. Sisseehitatud rühma puhul on õige ainult **Update**.
+
+> **Väga oluline: lingi GPO ainult OU-le `Labor → Arvutid`, mitte domeenile ega OU-le `Domain Controllers`.** Domeenikontrolleril pole kohalikke rühmi: seal on rühm Administrators **domeeni** sisseehitatud rühm (`BUILTIN\Administrators`), kuhu kuuluvad *Enterprise Admins*, *Domain Admins* jt. Kui GPO jõuaks DC-le, tühjendaks see domeeni administraatorite rühma.
+
+***Variant A: GPP (soovitatud)***
+
+1. **Rühm AD-s.** `dsa.msc` → `Labor → Ryhmad` → *New → Group* → `DL_Kohalikud_Adminid`, **Domain local**, **Security** → OK. *Members → Add...* → `GG_IT` (helpdesk ja tööjaamade haldurid; AGDLP põhimõte nagu mujal laboris).
+
+   ```powershell
+   New-ADGroup DL_Kohalikud_Adminid -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,OU=Labor,DC=perenimi,DC=local"
+   Add-ADGroupMember DL_Kohalikud_Adminid -Members GG_IT
+   ```
+
+   Rühm võib asuda ükskõik millises OU-s: GPO-s viidatakse rühmale tema SID-iga, mitte asukohaga. Liikmed võivad olla kõigist OU-dest. Hea tava on lisada sinna mitte kasutaja igapäevane konto, vaid **eraldi administraatorikonto** (nt `adm.mari`), mida kasutatakse ainult UAC-akna parooliküsimisel.
+
+2. **GPO.** `gpmc.msc` → paremklikk OU-l `Labor → Arvutid` → **Create a GPO in this domain, and Link it here...** → nimi `C_Kohalikud_Adminid` → OK → paremklikk → **Edit**.
+3. *Computer Configuration → Preferences → Control Panel Settings → **Local Users and Groups*** → paremklikk paremal paanil → **New → Local Group**.
+4. Vaheleht **General** (vt skeem):
+   - **Action:** `Update` (1)
+   - **Group name:** vali loendist **Administrators (built-in)** (2). Kasuta loendit, mitte nime trükkimist: siis seotakse rühm SID-iga `S-1-5-32-544` ja see töötab ka teise keelega Windowsis (nt eestikeelne nimi *Administraatorid*).
+   - Märgi **Delete all member users** ja **Delete all member groups** (3). *Remove the current user* jäta tühjaks (see on kasutajapoliitikate jaoks).
+   - **Members → Add...** (4) → nupp **...** → sisesta `Domain Admins` → *Check Names* → OK → *Action:* **Add to this group** → OK. Korda rühmaga `DL_Kohalikud_Adminid`.
+   - **OK** (5). Vahelehte *Common* ei muuda.
+
+   ![Skeem · GPP New Local Group Properties: Administrators, Update](joonised/23-skeem-gpp-local-group.png)
+
+   > **NB! Ära unusta `Domain Admins`-i.** Kui jätad selle loetelust välja, eemaldab GPO domeeniadministraatorid kõigi tööjaamade kohalikust administraatorite rühmast. Arvutite haldamine muutub siis keeruliseks (aitab ainult `DL_Kohalikud_Adminid` liige või LAPS-i parool).
+
+5. Sulge redaktor. GPMC-s vali `C_Kohalikud_Adminid` → vaheleht **Settings** → jaotis *Preferences → Local Users and Groups* näitab rühma `Administrators (built-in)` koos liikmetega.
+
+***Variant B: Restricted Groups (vanem viis)***
+
+*Computer Configuration → Policies → Windows Settings → Security Settings → **Restricted Groups*** → paremklikk → *Add Group...* → `Administrators` → OK → **Members of this group: Add...** → `PERENIMI\Domain Admins`, `PERENIMI\DL_Kohalikud_Adminid` → OK.
+
+| | GPP *Local Group* (Update) | Restricted Groups |
+| --- | --- | --- |
+| Liikmete eemaldamine | valikuline (märkeruudud) | *Members of this group* asendab alati kogu liikmeskonna |
+| Ainult lisamine, teisi puutumata | jah (märkeruudud tühjaks) | jah, kuid teise kaudu (*This group is a member of*) |
+| Sihtimine ühe GPO sees | jah (*Item-level targeting*, nt ainult kindlad arvutid) | ei |
+| Rakendumine | iga taustvärskendusega (~90 min) | turvaseadetena, vähemalt iga 16 h järel ja muutuse korral |
+
+Piisab ühest variandist. **Ära kasuta mõlemat sama rühma jaoks**: siis eemaldavad nad teineteise liikmeid vaheldumisi ja tulemust on raske ennustada.
+
+**Erandid: arvuti, millele GPO-d ei rakendata.** Mõnel arvutil (nt vana tarkvaraga laborimasin) peab kohalik administraator esialgu alles jääma. Erandit ei tee me arvutit teise OU-sse tõstes, vaid turvafiltriga:
+
+1. Loo rühm `DL_Erand_Kohalik_Admin` (`Labor → Ryhmad`, Domain local, Security) ja lisa sinna **arvutikonto** (nt `WIN11-02`). *Add Members* aknas vajuta *Object Types...* → märgi **Computers**.
+2. GPMC → `C_Kohalikud_Adminid` → vaheleht **Delegation** → **Advanced...** → **Add...** → `DL_Erand_Kohalik_Admin` (1).
+3. Õigused: **Read = Allow** (2), **Apply group policy = Deny** (3) → OK → kinnita hoiatus.
+
+   ![Skeem · GPO Delegation Advanced: erandirühmale Apply group policy Deny](joonised/23-skeem-gpo-erand.png)
+
+4. Taaskäivita erandiarvuti. Arvuti saab oma rühmaliikmesuse sisselogimisel (arvuti käivitumisel), seega ilma taaskäivituseta muudatus ei mõju.
+5. Kontrolli erandiarvutis: `gpresult /r /scope computer` → `C_Kohalikud_Adminid` on jaotises *The following GPOs were not applied because they were filtered out* → *Denied (Security)*.
+
+Erand ei taasta varem eemaldatud liikmeid. See ainult lõpetab edasise eemaldamise. Rühmapõhine erand on hea, sest `Get-ADGroupMember DL_Erand_Kohalik_Admin` näitab kohe kõiki erandeid.
+
+**Kontroll ja test.**
+
+1. Enne GPO rakendumist WIN11-01-s (administraatorina) vaata lähteolukorda ja lisa testiks üleliigne liige:
+
+   ```powershell
+   Get-LocalGroupMember -SID S-1-5-32-544 | Format-Table Name, ObjectClass, PrincipalSource
+   net localgroup Administrators PERENIMI\opilane1 /add
+   ```
+
+2. `gpupdate /force` (või taaskäivitus) ja uuesti `Get-LocalGroupMember -SID S-1-5-32-544`: alles on ainult `WIN11-01\Administrator`, `PERENIMI\Domain Admins` ja `PERENIMI\DL_Kohalikud_Adminid`. `opilane1` on kadunud.
+3. `gpresult /h C:\gp.html` → jaotis *Computer Details → Preferences → Local Users and Groups* näitab üksust ja tulemust *Success*. Vigade korral vaata *Event Viewer → Windows Logs → Application*, allikas **Group Policy Local Users and Groups**.
+4. Kõigi arvutite aruanne AD1-lt:
+
+   ```powershell
+   Invoke-Command -ComputerName WIN11-01, WIN11-02 {
+     Get-LocalGroupMember -SID S-1-5-32-544
+   } | Sort-Object PSComputerName | Format-Table PSComputerName, Name, ObjectClass
+   ```
+
+   Kui `Get-LocalGroupMember` annab vea *Failed to compare two elements in the array* (rühmas on kustutatud konto „orb-SID“), kasuta `net localgroup Administrators`.
+5. Logi WIN11-01-sse tavakasutajana (`opilane1`) ja proovi käivitada midagi administraatorina (nt *Computer Management*). UAC küsib nüüd administraatori kasutajanime ja parooli. Sisesta `GG_IT` liikme konto: töötab.
+
+**Miks see on tähtis koos seadetega 19 ja 20.** Seade 19 (LAPS) teeb sisseehitatud administraatori parooli igas arvutis unikaalseks. Seade 20 keelab kohalikel kontodel võrgu kaudu sisse logida. Seade 21 tagab, et administraatoriõigused on ainult kahel teadaoleval domeenirühmal. Koos jätavad need ründajale väga vähe võimalusi ühest tööjaamast teise liikuda.
+
+> **Kui kasutajal on tõesti vaja paigaldada programme:** ära lisa tema kontot administraatoriks. Paigalda tarkvara keskselt (GPO tarkvara paigaldus, peatükk 12, või WDS/haldusvahend), lase helpdeskil UAC-aknasse oma `adm.`-konto parool sisestada või kasuta õiguste tõstmise tööriista (nt *Intune Endpoint Privilege Management*, *Make Me Admin*).
+
 ### Ülesanne 6. Rakendamine
 
 1. AD1-l ja AD2-l: `gpupdate /force`. WIN11-01 ja WIN11-02: `gpupdate /force`, seejärel **taaskäivita kõik masinad** (LSA kaitse, SMB ja teenuste seaded jõustuvad käivitumisel).
-2. Igas masinas: `gpresult /r /scope computer` – *Applied Group Policy Objects* all peavad olema õiged GPO-d (DC-l `C_Turva_Baas`, `C_Turva_DC`, `Default Domain Policy`; kliendil `C_Turva_Baas`, `C_Turva_Kliendid`, `Default Domain Policy`).
+2. Igas masinas: `gpresult /r /scope computer` – *Applied Group Policy Objects* all peavad olema õiged GPO-d (DC-l `C_Turva_Baas`, `C_Turva_DC`, `Default Domain Policy`; kliendil `C_Turva_Baas`, `C_Turva_Kliendid`, `C_Kohalikud_Adminid`, `Default Domain Policy`).
 3. Täielik aruanne: `gpresult /h C:\gp.html` → ava brauseris ja kontrolli, et ühtki seadet poleks *Denied* või vigaga.
 
 ### Ülesanne 7. Kontrollskript
@@ -468,6 +575,10 @@ if ($onDC) {
   Kontroll 20 'Võrgust keelatud: S-1-5-114' (($ura | Select-String 'SeDenyNetworkLogonRight') -match 'S-1-5-114') (($ura | Select-String 'SeDenyNetworkLogonRight') -replace '.*=\s*', '')
   Kontroll 20 'RDP keelatud: S-1-5-113' (($ura | Select-String 'SeDenyRemoteInteractiveLogonRight') -match 'S-1-5-113') (($ura | Select-String 'SeDenyRemoteInteractiveLogonRight') -replace '.*=\s*', '')
   Remove-Item "$env:TEMP\ura.inf" -ErrorAction SilentlyContinue
+  # 21 kohalik Administrators: ainult lubatud liikmed
+  $liikmed = try { (Get-LocalGroupMember -SID S-1-5-32-544 -ErrorAction Stop).Name } catch { net localgroup Administrators | Select-Object -Skip 6 | Where-Object { $_ -and $_ -notmatch 'command completed' } }
+  $muud = $liikmed | Where-Object { $_ -notmatch '(^|\\)Administrator$|\\Domain Admins$|\\DL_Kohalikud_Adminid$' }
+  Kontroll 21 'Administrators: ainult lubatud liikmed' (-not $muud) $(if ($muud) { 'üleliigsed: ' + ($muud -join ', ') } else { $liikmed -join ', ' })
 }
 
 $tulemus | Format-Table -AutoSize
@@ -490,6 +601,7 @@ Iga testi kohta tee kuvatõmmis ja kirjuta üks lause: mida nägid ja mida see t
 8. **LAPS (19):** AD1-l `Get-LapsADPassword -Identity WIN11-01 -AsPlainText`. Kliendis `Reset-LapsPassword` ja kontrolli, et AD-s oleks uus parool.
 9. **Kohalik konto võrgus (20):** WIN11-01-s lülita testiks sisse kohalik administraator: `net user Administrator /active:yes`. WIN11-02-st proovi `net use \\WIN11-01\C$ /user:WIN11-01\Administrator <LAPS-parool>` – tulemus: **The user has not been granted the requested logon type at this computer** (keelatud). Domeeniadministraatoriga sama käsk töötab. Lõpuks: `net user Administrator /active:no`.
 10. **LSA kaitse (10):** kliendis *Windows Security → Device security → Core isolation details* – *Local Security Authority protection* on sees; *System* logis sündmus **12** (Wininit): *LSASS.exe was started as a protected process*.
+11. **Kohalikud administraatorid (21):** WIN11-01-s `net localgroup Administrators PERENIMI\opilane1 /add`, siis `gpupdate /force` ja `Get-LocalGroupMember -SID S-1-5-32-544` – `opilane1` on eemaldatud, alles on Administrator, Domain Admins ja DL_Kohalikud_Adminid.
 
 ### Ülesanne 9. Tagasivõtmine (valikuline)
 
@@ -503,13 +615,13 @@ Esita üks dokument (PDF), milles on:
 
 1. GPMC kuvatõmmised: GPO-d ja nende lingid (ülesanne 1) ning `C_Turva_Baas` vahekaart *Settings*.
 2. Kontrollskripti väljund **enne** ja **pärast** – AD1 ja WIN11-01 (ülesanne 7). Pärast peab olema 0 VIGA.
-3. Ülesande 8 testide kuvatõmmised koos ühelauseliste selgitustega (vähemalt 8 testi 10-st).
+3. Ülesande 8 testide kuvatõmmised koos ühelauseliste selgitustega (vähemalt 8 testi 11-st).
 4. Vastused kontrollküsimustele.
 
 | Kriteerium | Punktid |
 | --- | --- |
 | GPO-d loodud ja õigesti lingitud (Default Domain Policy, Baas, DC, Kliendid) | 20 |
-| Seaded 1–20 tehtud, kontrollskript 0 VIGA | 40 |
+| Seaded 1–20 (+ lisaseade 21) tehtud, kontrollskript 0 VIGA | 40 |
 | Praktilised testid tõendatud | 25 |
 | Kontrollküsimuste vastused | 15 |
 
@@ -521,7 +633,9 @@ Esita üks dokument (PDF), milles on:
 4. Miks on LAPS (19) ja kohalike kontode keeld (20) koos tugevamad kui kumbki eraldi?
 5. Miks tuleks ASR-reegleid ja LDAP-i allkirjastamist enne jõustamist auditeerida? Kust leiad auditi tulemused?
 6. Miks ei piisa GPO lingi kustutamisest, et seade masinast kaoks?
-7. Millised kolm seadet valiksid esimesena väikeses ettevõttes, kus on ainult üks server ja 20 tööjaama? Põhjenda.
+7. Miks ei tohi GPO-d `C_Kohalikud_Adminid` linkida domeenile ega OU-le *Domain Controllers*? Mis juhtuks?
+8. Mis vahe on GPP toimingutel *Update* ja *Replace* ning GPP-l ja *Restricted Groups*-il? Kuidas teha üksikule arvutile erand?
+9. Millised kolm seadet valiksid esimesena väikeses ettevõttes, kus on ainult üks server ja 20 tööjaama? Põhjenda.
 
 ### Allikad
 
@@ -531,6 +645,8 @@ Esita üks dokument (PDF), milles on:
 - Microsoft Learn: Configure added LSA protection.
 - Microsoft Learn: Windows LAPS overview ja *Get started with Windows LAPS and Windows Server Active Directory*.
 - CIS Microsoft Windows Server 2022 Benchmark.
+- Microsoft Learn: *Configure a Local Group Item* (Group Policy Preferences) ja *Restricted Groups*.
+- Active Directory Pro: [How to Remove Local Admin Rights using Group Policy](https://activedirectorypro.com/remove-local-admin-rights-using-group-policy/).
 
 ---
 
