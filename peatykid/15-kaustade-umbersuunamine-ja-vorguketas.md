@@ -97,7 +97,7 @@ Kuidas see töötab: kui Mari esimest korda sisse logib, loob kaustade ümbersuu
 
 *Skeem · NTFS: Permission Entry, DL\_Kaustade\_Suunamine*
 
-**Päris aknad** varasemast materjalist (seal on kaust `F:\RedirFolder` ja rühm `RedirectFolders`, põhimõte sama):
+**Kuvatõmmised päris akendest** (neil on kaust `F:\RedirFolder` ja rühm `RedirectFolders`, põhimõte on sama):
 
 <img src="https://github.com/user-attachments/assets/4b257c24-19b7-4301-ae0d-ac3b6650e51e" alt="juurkausta õiguste kirjed" width="450">
 
@@ -140,7 +140,7 @@ Mõlemal kasutaja-GPO-l (`U_Kaustade_Suunamine` ja `U_Isiklik_Ketas`):
 2. Vahekaart **Delegation** → *Add...* → `Authenticated Users` → õigus **Read** (mitte *Apply*). Alates turvauuendusest MS16-072 loeb kasutaja GPO-d arvutikonto kaudu; ilma selleta ei rakendu GPO kellelegi. (Varasemas materjalis lisati sama eesmärgiga turvafiltrisse *Domain Computers* – ka see töötab.)
 3. Kontroll kliendil: `gpresult /r` – rühma liikmel on GPO-d *Applied GPOs* all, mitteliikmel *Denied GPOs* all põhjusega *Security Filtering*.
 
-**Päris aknad** varasemast materjalist:
+**Kuvatõmmised päris akendest:**
 
 <img src="https://github.com/user-attachments/assets/3051080d-163b-4e52-aa6d-76d4b2b38f31" alt="turvafilter" width="450">
 
