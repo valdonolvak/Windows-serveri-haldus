@@ -8,6 +8,21 @@
 
 > Kui tegid peatüki 23 laboris juba seade 19 (LAPS), on sul põhiseadistus olemas. See peatükk lisab krüpteerimise, lugejate rühma, paroolide ajaloo, kasutusjärgse vahetuse, DSRM-i ja auditi.
 
+**Toimimisloogika ühe pildiga**
+
+![LAPS: arvuti haldab oma admini parooli ise, AD hoiab krüpteeritud koopiat](joonised/24-tooskeem.png)
+
+Mida joonis näitab (numbrid nagu joonisel):
+
+1. **GPO annab reeglid.** AD1-l loodud rühmapoliitika `C_LAPS` ütleb arvutile: parooli haldab LAPS, varunda see AD-sse, pikkus 15 märki, kehtib 30 päeva, lahti krüpteerida tohib rühm `DL_LAPS_Lugejad`.
+2. **Arvuti loob parooli ise.** Parooli ei mõtle välja administraator – WIN11-01 teenus (*SYSTEM*) genereerib juhusliku parooli. Seetõttu on igas arvutis erinev parool ja keegi ei pea seda teadma.
+3. **Parool läheb krüpteeritult AD-sse.** Arvuti kirjutab parooli **oma** arvutiobjekti atribuuti `msLAPS-EncryptedPassword` (selleks on tal OU-l iseõigus). Koos sellega salvestatakse aegumisaeg ja eelmiste paroolide ajalugu.
+4. **Alles siis muudetakse kohaliku konto parool.** Järjekord on oluline: kui AD-sse kirjutamine ebaõnnestub, jääb vana parool kehtima – parool ei lähe kunagi „kaotsi“.
+5. **Admin loeb parooli AD-st.** Helpdesk (rühma `DL_LAPS_Lugejad` liige) avab ADUC-is arvuti omadustest vahekaardi **LAPS** või kasutab `Get-LapsADPassword`. AD kontrollib lugemisõigust ja parool dekrüpteeritakse ainult volitatud rühmale.
+6. **Kasutamine → uus parool.** Kui parooliga logitakse sisse (`.\Administrator`), vahetab LAPS selle 8 tunni pärast ise ära – nähtud parool muutub kasutuks.
+
+Põhimõte lühidalt: **iga arvuti on oma parooli peremees, AD on seif ja rühm `DL_LAPS_Lugejad` on seifi võti.** Sammud 2–4 korduvad iga 30 päeva järel automaatselt; arvuti kontrollib parooli vanust iga rühmapoliitika värskendusega (~90 min).
+
 ### 24.1 Mõisted
 
 | Termin | Selgitus |
@@ -23,6 +38,8 @@
 | Iseõigus (*self permission*) | Õigus, millega arvuti kirjutab oma parooli oma AD-objekti. Antakse OU-le. |
 
 ### 24.2 Kuidas see töötab
+
+(Sama loogika tekstina; vt ka joonist peatüki alguses.)
 
 1. Rühmapoliitika (`C_LAPS`) ütleb arvutile, et parooli haldab LAPS ja see varundatakse AD-sse.
 2. Arvuti (*SYSTEM*) genereerib uue juhusliku parooli, kirjutab selle **krüpteeritult oma AD-objekti** ja alles siis muudab kohaliku konto parooli.
@@ -91,6 +108,16 @@ Find-LapsADExtendedRights -Identity $ou
 1. AD1: `gpmc.msc` → *Group Policy Objects* → *New* → `C_LAPS` → paremklikk → **Edit**.
 2. *Computer Configuration → Policies → Administrative Templates → System → LAPS*:
 
+![Skeem · GPME: C_LAPS seaded kaustas System → LAPS](joonised/24-skeem-gpo-laps.png)
+
+Iga seade avatakse topeltklikiga → **Enabled** → täida *Options* → **OK**. Kaks olulisemat akent:
+
+![Skeem · Password Settings: kõik märgitüübid, 15 märki, 30 päeva](joonised/24-skeem-password-settings.png)
+
+![Skeem · Configure authorized password decryptors: PERENIMI\DL_LAPS_Lugejad](joonised/24-skeem-decryptors.png)
+
+Kõik seaded koos:
+
 | Seade | Väärtus | Selgitus |
 | --- | --- | --- |
 | **Configure password backup directory** | Enabled: **Active Directory** | Kuhu parool varundatakse |
@@ -139,6 +166,8 @@ Kontroll: GPMC → `C_LAPS` → vahekaart *Settings* näitab kõiki seadeid kaus
    - **10018** – parool varundati edukalt AD-sse,
    - **10020** – kohaliku konto parool muudeti.
 
+   ![Skeem · Event Viewer: LAPS/Operational sündmused](joonised/24-skeem-sundmused.png)
+
    PowerShellis: `Get-WinEvent -LogName 'Microsoft-Windows-LAPS/Operational' -MaxEvents 10 | Format-Table TimeCreated, Id, Message -Wrap`
 3. Korda WIN11-02-s.
 
@@ -147,6 +176,9 @@ Kontroll: GPMC → `C_LAPS` → vahekaart *Settings* näitab kõiki seadeid kaus
 **Variant A: GUI (ADUC)**
 
 1. AD1 (või haldusjaam RSAT-iga): `dsa.msc` → `Labor → Arvutid` → paremklikk **WIN11-01** → *Properties* → vahekaart **LAPS**.
+
+   ![Skeem · ADUC: arvuti WIN11-01 omadused, vahekaart LAPS](joonised/24-skeem-aduc-laps.png)
+
 2. Näed: *Current LAPS password expiration* (aegumise aeg), *LAPS local admin account name* ja *LAPS local admin account password* (vaikimisi peidetud).
 3. **Show password** näitab parooli, **Copy password** kopeerib selle lõikelauale.
 4. Nupp **Expire now** märgib parooli aegunuks – klient vahetab selle järgmisel LAPS-i tsüklil (või kohe pärast `Invoke-LapsPolicyProcessing`).
