@@ -48,6 +48,7 @@
 - [21. WiFi ja 802.1X: NPS ja RADIUS](peatykid/21-wifi-8021x-nps.md)
 - [22. Lisa: isiklik võrguketas Z: ühes juhendis (DFS + kvoot)](peatykid/22-isiklik-vorguketas-z.md)
 - [Osa II allikad](peatykid/22-osa-2-allikad.md)
+- [23. Iseseisev labor: 20 olulisemat turvalisuse GPO-d](peatykid/23-turvalisuse-gpo-labor.md)
 
 ## Repo ülesehitus
 

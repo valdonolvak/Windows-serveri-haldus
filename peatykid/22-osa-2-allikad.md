@@ -8,4 +8,4 @@
 
 ---
 
-[← 22. Lisa: isiklik võrguketas Z:](22-isiklik-vorguketas-z.md) · [Sisukord](../README.md)
+[← 22. Lisa: isiklik võrguketas Z:](22-isiklik-vorguketas-z.md) · [Sisukord](../README.md) · [23. Labor: 20 olulisemat turvalisuse GPO-d →](23-turvalisuse-gpo-labor.md)
