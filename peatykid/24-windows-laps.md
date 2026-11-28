@@ -264,4 +264,4 @@ Lisaks peab DC-del olema auditipoliitika *DS Access → Directory Service Access
 
 ---
 
-[← 23. Labor: 20 olulisemat turvalisuse GPO-d](23-turvalisuse-gpo-labor.md) · [Sisukord](../README.md)
+[← 23. Labor: 20 olulisemat turvalisuse GPO-d](23-turvalisuse-gpo-labor.md) · [Sisukord](../README.md) · [25. Administraatorite tasemed →](25-administraatorite-tasemed.md)

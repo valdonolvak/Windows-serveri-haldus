@@ -50,6 +50,7 @@
 - [Osa II allikad](peatykid/22-osa-2-allikad.md)
 - [23. Iseseisev labor: 20 olulisemat turvalisuse GPO-d](peatykid/23-turvalisuse-gpo-labor.md)
 - [24. Windows LAPS: seadistus ja samm-sammuline juhend](peatykid/24-windows-laps.md)
+- [25. Administraatorikontode eraldamine: tööjaamade, serverite ja domeeni administraatorid](peatykid/25-administraatorite-tasemed.md)
 
 ## Repo ülesehitus
 

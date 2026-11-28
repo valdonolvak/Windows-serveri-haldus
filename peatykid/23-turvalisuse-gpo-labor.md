@@ -367,7 +367,7 @@ Miks: kui kõigis arvutites on sama kohaliku administraatori parool, piisab ühe
 
 Miks: kohaliku administraatori kontoga ei saa enam võrgu kaudu teise arvutisse ronida, isegi kui parool või räsi on teada – kohalikku kontot saab kasutada ainult arvuti taga. Domeenikontodega haldus jätkub tavapäraselt.
 
-> **Edasijõudnutele (tasemete mudel):** samade õigustega saab keelata ka domeeniadministraatorite sisselogimise tööjaamadesse (*Deny log on locally*, *Deny log on through Remote Desktop Services*: `Domain Admins`), et nende mandaate ei jääks klientarvutitesse. Laboris tee seda ainult siis, kui sul on tööjaamade haldamiseks eraldi administraatorikonto, muidu lukustad end ise välja.
+> **Edasijõudnutele (tasemete mudel):** samade õigustega saab keelata ka domeeniadministraatorite sisselogimise tööjaamadesse (*Deny log on locally*, *Deny log on through Remote Desktop Services*: `Domain Admins`), et nende mandaate ei jääks klientarvutitesse. Laboris tee seda ainult siis, kui sul on tööjaamade haldamiseks eraldi administraatorikonto, muidu lukustad end ise välja. Täielik juhend: [25. Administraatorikontode eraldamine](25-administraatorite-tasemed.md).
 
 **21. Lisaseade: kohalike administraatorite rühma haldus (Group Policy Preferences)**
 
