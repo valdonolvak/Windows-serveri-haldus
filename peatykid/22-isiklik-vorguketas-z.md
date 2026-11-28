@@ -12,6 +12,12 @@ See peatükk on **iseseisev samm-sammuline juhend**: kõik vajalik on siin koos.
 
 > **Serverite nimed.** Selles peatükis on serverid **AD1** (Desktop Experience, esmane failiserver) ja **AD2** (Server Core, koopia) nagu peatükis 1. Peatükkides 8, 13–15 on samad rollid nimedega DC1 ja CORE1. Kui oled teinud juba peatüki 15 (ketas `H:`), ära kasuta mõlemat lahendust samade kasutajate jaoks korraga.
 
+![Sisselogimisel tekib Z: automaatselt – kuus sammu kliendist kahe serverini](joonised/22-tooskeem.png)
+
+*Joonis: kuidas isiklik võrguketas tekib – kliendist domeenikontrolleri ja DFS-i kaudu AD1-le ning sealt AD2-le*
+
+Kasutaja jaoks juhtub kõik ühe sisselogimise ajal: (1) arvuti ja kasutaja saavad domeenikontrollerilt GPO-d – kasutaja GPO rakendub ainult rühma `DL_Isiklik_Ketas` liikmele; (2) sisselogimisskript käivitub kohe; (3) skript kontrollib DFS-i nime kaudu, kas kasutaja kaust on olemas, ja loob selle vajadusel; (4) DFS suunab päringu AD1-le, kus kaust tekib kasutaja omandisse ja FSRM paneb sellele 100 MB kvoodi; (5) DFS Replication kopeerib kausta ja failid AD2-le; (6) skript kaardistab kausta kettaks `Z:`. Järgnevad sammud 22.3–22.11 seadistavad kõik need osad ükshaaval.
+
 ### 22.1 Kuidas see töötab
 
 | Osa | Kus | Mida teeb |
@@ -23,16 +29,6 @@ See peatükk on **iseseisev samm-sammuline juhend**: kõik vajalik on siin koos.
 | DFS replikatsioon `RG-Kasutajad` | AD1 → AD2 | Peegeldab kasutajate kaustad ja failid teise serverisse |
 | Arvuti-GPO `C_Sisselogimine` | OU Arvutid | Arvuti ootab sisselogimisel võrku ja käivitab sisselogimisskripti viivituseta |
 | Kasutaja-GPO `U_Isiklik_Ketas_Z` | OU Kasutajad, turvafilter `DL_Isiklik_Ketas` | Sisselogimisskript loob puuduva kausta ja kaardistab selle `Z:`-ks |
-
-```text
-Windows 11 klient ──Z:──► \\perenimi.local\Kasutajad\mari.maasikas   (DFS nimeruum)
-                                     │ referral
-                                     ▼
-                          AD1  F:\Kasutajad\mari.maasikas   (aktiivne, 100 MB kvoot)
-                                     │ DFS Replication
-                                     ▼
-                          AD2  F:\Kasutajad\mari.maasikas   (koopia, referral välja lülitatud)
-```
 
 **Miks on AD2 nimeruumi sihtmärk välja lülitatud?** DFS Replication on mitme ülemaga: kui kaks kasutajat (või sama kasutaja kahest arvutist) muudaksid sama faili eri serverites, võidab hiljem salvestatud versioon ja teine läheb kausta `ConflictAndDeleted`. Kasutajakaustade puhul soovitab Microsoft seetõttu hoida **aktiivsena ainult ühte sihtmärki**. AD2 hoiab ajakohast koopiat; kui AD1 on maas, lülitatakse AD2 sisse (22.12).
 
