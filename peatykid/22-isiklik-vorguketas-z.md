@@ -1,59 +1,77 @@
-## 22. Lisa: isiklik võrguketas Z: ühes juhendis
+## 22. Lisa: isiklik võrguketas Z: ühes juhendis (DFS + kvoot)
 
-See peatükk on **iseseisev samm-sammuline juhend**: kõik vajalik on siin koos, ilma DFS-i ja kaustade ümbersuunamiseta. Tulemus: kui rühma `DL_Isiklik_Ketas` kuuluv kasutaja logib Windows 11 kliendis sisse, siis
+See peatükk on **iseseisev samm-sammuline juhend**: kõik vajalik on siin koos. Tulemus: kui rühma `DL_Isiklik_Ketas` kuuluv kasutaja logib Windows 11 kliendis domeeni sisse, siis
 
-1. kui CORE1-l pole kausta `F:\Kasutajad\<kasutajanimi>`, **luuakse see automaatselt**;
+1. kui tal pole kausta `F:\Kasutajad\<kasutajanimi>`, **luuakse see automaatselt**;
 2. kaustale rakendub kohe **100 MB range kvoot**;
-3. kaust kaardistatakse kasutajale võrgukettaks **`Z:`**, mille maht on Exploreris 100 MB;
-4. kasutaja näeb ja avab ainult oma kausta.
+3. kaust on kättesaadav DFS-i nimega **`\\perenimi.local\Kasutajad\<kasutajanimi>`** ja kaardistatakse võrgukettaks **`Z:`** (maht Exploreris 100 MB);
+4. kausta sisu **peegeldatakse** (DFS Replication) AD1-lt AD2-le, nii et andmetest on teises serveris koopia;
+5. kasutaja näeb ja avab ainult oma kausta – teiste kaustu ta ei näe (ABE) ega ava (NTFS).
 
-> **NB!** Igas sammus on kaks samaväärset viisi: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). CORE1-l graafilist liidest pole, seega CORE1 GUI-sammud tehakse DC1-st.
+> **NB!** Igas sammus on kaks samaväärset viisi: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). AD2 on Server Core, seega AD2 GUI-sammud tehakse AD1-st (Server Manager, MMC-konsoolid).
 
-> Kui oled teinud juba peatüki 15 (ketas `H:`), on sul sama kaust olemas. Siis ära kasuta mõlemat lahendust korraga, muidu saab kasutaja sama kausta kahe tähe alla.
-
-> **Serverite nimed.** Selles peatükis on failiserver `CORE1` ja haldusserver `DC1` nagu peatükkides 8, 13 ja 15. Kui sinu laboris on masinad nimega `AD1`/`AD2` (peatükk 1), kasuta `CORE1` asemel oma failiserveri nime (Server Core, `AD2`) ja `DC1` asemel `AD1`.
+> **Serverite nimed.** Selles peatükis on serverid **AD1** (Desktop Experience, esmane failiserver) ja **AD2** (Server Core, koopia) nagu peatükis 1. Peatükkides 8, 13–15 on samad rollid nimedega DC1 ja CORE1. Kui oled teinud juba peatüki 15 (ketas `H:`), ära kasuta mõlemat lahendust samade kasutajate jaoks korraga.
 
 ### 22.1 Kuidas see töötab
 
 | Osa | Kus | Mida teeb |
 | --- | --- | --- |
-| Jagamine `Kasutajad$` | CORE1, `F:\Kasutajad` | Peidetud jagamine, mille kaudu kliendid kausta näevad |
-| NTFS-õigused | `F:\Kasutajad` | Rühma liige võib luua **oma** alamkausta, kuid ei saa avada teiste omi (CREATOR OWNER + „This folder only“) |
-| FSRM automaatkvoot | `F:\Kasutajad` | Iga uus alamkaust saab kohe malli „Kasutaja 100 MB“ |
+| Jagamine `Kasutajad` | AD1 ja AD2, `F:\Kasutajad` | Kaust, kus asuvad kasutajate kaustad; ABE sees |
+| NTFS-õigused | `F:\Kasutajad` mõlemas serveris | Rühma liige võib luua **oma** alamkausta, kuid ei saa avada teiste omi (CREATOR OWNER + „This folder only“) |
+| FSRM automaatkvoot | `F:\Kasutajad` mõlemas serveris | Iga uus alamkaust saab kohe malli „Kasutaja 100 MB“ (kvoodid ei replikeeru, seepärast mõlemas) |
+| DFS nimeruum `\\perenimi.local\Kasutajad` | AD1 (aktiivne), AD2 (varu) | Üks domeenipõhine nimi, mis ei sõltu serveri nimest |
+| DFS replikatsioon `RG-Kasutajad` | AD1 → AD2 | Peegeldab kasutajate kaustad ja failid teise serverisse |
 | Arvuti-GPO `C_Sisselogimine` | OU Arvutid | Arvuti ootab sisselogimisel võrku ja käivitab sisselogimisskripti viivituseta |
 | Kasutaja-GPO `U_Isiklik_Ketas_Z` | OU Kasutajad, turvafilter `DL_Isiklik_Ketas` | Sisselogimisskript loob puuduva kausta ja kaardistab selle `Z:`-ks |
 
-**Miks sisselogimisskript, mitte ainult GPP Drive Maps?** Rühmapoliitika laiendused töötavad kindlas järjekorras ja *Drive Maps* töötab enne *Folders* üksust. Kui kausta veel pole, ebaõnnestub esimesel sisselogimisel kaardistamine ja `Z:` ilmub alles järgmisel korral. Peatükis 15 loob kausta enne kaardistamist kaustade ümbersuunamine, siin teeb seda skript, mis loob kausta ja kaardistab ketta üksäranis õiges järjekorras.
+```text
+Windows 11 klient ──Z:──► \\perenimi.local\Kasutajad\mari.maasikas   (DFS nimeruum)
+                                     │ referral
+                                     ▼
+                          AD1  F:\Kasutajad\mari.maasikas   (aktiivne, 100 MB kvoot)
+                                     │ DFS Replication
+                                     ▼
+                          AD2  F:\Kasutajad\mari.maasikas   (koopia, referral välja lülitatud)
+```
+
+**Miks on AD2 nimeruumi sihtmärk välja lülitatud?** DFS Replication on mitme ülemaga: kui kaks kasutajat (või sama kasutaja kahest arvutist) muudaksid sama faili eri serverites, võidab hiljem salvestatud versioon ja teine läheb kausta `ConflictAndDeleted`. Kasutajakaustade puhul soovitab Microsoft seetõttu hoida **aktiivsena ainult ühte sihtmärki**. AD2 hoiab ajakohast koopiat; kui AD1 on maas, lülitatakse AD2 sisse (22.12).
+
+**Miks nimeruumi juurkaust ise on andmekaust?** Nii tekib tee täpselt kujul `\\perenimi.local\Kasutajad\<kasutajanimi>`. Microsoft ei soovita replikeerida nimeruumi juurkausta, **milles on DFS-kaustu** (need on erilised taaspunktid, mida DFS Replication ei kopeeri). Siin DFS-kaustu ei looda – juurkaustas on ainult tavalised kasutajakaustad –, seega replikatsioon töötab.
+
+**Miks sisselogimisskript, mitte ainult GPP Drive Maps?** Rühmapoliitika laiendused töötavad kindlas järjekorras ja *Drive Maps* töötab enne *Folders* üksust. Kui kausta veel pole, ebaõnnestub esimesel sisselogimisel kaardistamine ja `Z:` ilmub alles järgmisel korral. Skript loob kausta ja kaardistab ketta ühe korraga õiges järjekorras.
 
 ### 22.2 Eeldused
 
-- Domeen `perenimi.local`, DC1 ja CORE1 töötavad (peatükk 5), OU-d `Labor → Kasutajad`, `Arvutid`, `Ryhmad` on olemas.
-- CORE1-l on andmeketas `F:` (peatükk 3.6).
-- Windows 11 klient on domeenis ja asub OU-s `Arvutid`; testkasutaja asub OU-s `Kasutajad`.
+- Domeen `perenimi.local`, AD1 ja AD2 on domeenikontrollerid (peatükk 5), OU-d `Labor → Kasutajad`, `Arvutid`, `Ryhmad` on olemas.
+- Mõlemas serveris on andmeketas `F:` (peatükk 3.6).
+- AD2 on AD1 Server Manageris lisatud (*Manage → Add Servers*).
+- Windows 11 klient on domeenis ja asub OU-s `Arvutid` (või selle alam-OU-s); testkasutaja asub OU-s `Kasutajad` (või selle alam-OU-s, nt `Õpilased`).
 
-### 22.3 Samm 1: failiserveri ja FSRM-i roll CORE1-le
+### 22.3 Samm 1: rollid AD1-le ja AD2-le
+
+Vaja on: **File Server**, **File Server Resource Manager**, **DFS Namespaces**, **DFS Replication**.
 
 **Variant A: GUI**
 
-1. DC1 *Server Manager → Manage → Add Roles and Features* → *Role-based or feature-based installation* → server **CORE1**.
-2. *Server Roles → File and Storage Services → File and iSCSI Services* → märgi **File Server** ja **File Server Resource Manager** → *Add Features* → *Install*.
-3. FSRM-i konsool DC1-le: *Add Roles and Features* → server **DC1** → *Features → Remote Server Administration Tools → Role Administration Tools → File Services Tools* → **File Server Resource Manager Tools** → *Install*.
+1. AD1 *Server Manager → Manage → Add Roles and Features* → *Role-based or feature-based installation* → server **AD1**.
+2. *Server Roles → File and Storage Services → File and iSCSI Services* → märgi **File Server**, **File Server Resource Manager**, **DFS Namespaces**, **DFS Replication** → *Add Features* (lisab ka konsoolid *DFS Management* ja *File Server Resource Manager*) → *Install*.
+3. Korda samme 1–2 serverile **AD2**.
 
 **Variant B: PowerShell**
 
 ```powershell
-Invoke-Command -ComputerName CORE1 -ScriptBlock {
-  Install-WindowsFeature FS-FileServer, FS-Resource-Manager -IncludeManagementTools
+# AD1-l: mõlemale serverile korraga
+Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
+  Install-WindowsFeature FS-FileServer, FS-Resource-Manager, FS-DFS-Namespace, FS-DFS-Replication -IncludeManagementTools
 }
-Install-WindowsFeature RSAT-FSRM-Mgmt     # DC1-l: fsrm.msc
 ```
 
 ### 22.4 Samm 2: turvarühm
 
 **Variant A: GUI**
 
-1. DC1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → `DL_Isiklik_Ketas`, **Domain local**, **Security** → OK.
-2. Topeltklikk rühmal → *Members → Add...* → globaalrühmad `GG_IT; GG_Raamatupidamine; GG_Myyk` (või testiks üks kasutaja) → *Check Names* → OK.
+1. AD1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → `DL_Isiklik_Ketas`, **Domain local**, **Security** → OK.
+2. Topeltklikk rühmal → *Members → Add...* → globaalrühmad (nt `GG_Opilased; GG_Opetajad` või `GG_IT; GG_Raamatupidamine; GG_Myyk`) või testiks üks kasutaja → *Check Names* → OK.
 
 **Variant B: PowerShell**
 
@@ -65,32 +83,35 @@ Add-ADGroupMember DL_Isiklik_Ketas -Members GG_IT, GG_Raamatupidamine, GG_Myyk
 
 Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
 
-> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Õpilased` ja `Kasutajad → Õpetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Õpilased` ja `Õpetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.12.
+> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Õpilased` ja `Kasutajad → Õpetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Õpilased` ja `Õpetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.13.
 
-### 22.5 Samm 3: kaust ja jagamine `Kasutajad$`
+### 22.5 Samm 3: kaust ja jagamine `Kasutajad` mõlemas serveris
+
+Domeenipõhise nimeruumi juurjagamise nimi on sama mis nimeruumil, seega jagamise nimi on **`Kasutajad`** (ilma `$`-ta). Teiste kasutajate kaustu see ei paljasta: ABE näitab igaühele ainult kaustu, millele tal on õigus.
 
 **Variant A: GUI**
 
-1. DC1 *Server Manager → File and Storage Services → Shares → TASKS → New Share...* → **SMB Share – Quick**.
-2. *Server*: CORE1, **Type a custom path** `F:\Kasutajad` (kausta puudumisel loob viisard selle).
-3. *Share name*: `Kasutajad$` (lõpus `$` = peidetud jagamine).
+1. AD1 *Server Manager → File and Storage Services → Shares → TASKS → New Share...* → **SMB Share – Quick**.
+2. *Server*: **AD1**, **Type a custom path** `F:\Kasutajad` (kausta puudumisel loob viisard selle).
+3. *Share name*: `Kasutajad`.
 4. *Other Settings*: märgi **Enable access-based enumeration**.
 5. *Permissions → Customize permissions... →* vahekaart *Share*: eemalda *Everyone*, lisa **Authenticated Users: Full Control** (tegeliku ligipääsu piiravad NTFS-õigused) → OK → *Create*.
+6. Korda samme 1–5, valides serveriks **AD2**.
 
-![Skeem · New Share Wizard: Kasutajad$](joonised/22-skeem-jagamine.png)
+![Skeem · New Share Wizard: Kasutajad](joonised/22-skeem-jagamine.png)
 
-*Skeem · New Share Wizard: Kasutajad$*
+*Skeem · New Share Wizard: Kasutajad*
 
 **Variant B: PowerShell**
 
 ```powershell
-Invoke-Command -ComputerName CORE1 -ScriptBlock {
+Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
   New-Item F:\Kasutajad -ItemType Directory -Force | Out-Null
-  New-SmbShare -Name 'Kasutajad$' -Path F:\Kasutajad -FullAccess 'Authenticated Users' -FolderEnumerationMode AccessBased
+  New-SmbShare -Name Kasutajad -Path F:\Kasutajad -FullAccess 'Authenticated Users' -FolderEnumerationMode AccessBased
 }
 ```
 
-### 22.6 Samm 4: juurkausta NTFS-õigused
+### 22.6 Samm 4: juurkausta NTFS-õigused mõlemas serveris
 
 | Kellele | Õigus | Kehtib |
 | --- | --- | --- |
@@ -99,17 +120,20 @@ Invoke-Command -ComputerName CORE1 -ScriptBlock {
 | CREATOR OWNER | Full control | **Ainult alamkaustad ja failid** |
 | PERENIMI\\DL\_Isiklik\_Ketas | Traverse folder, List folder / read data, Read attributes, Create folders / append data | **Ainult see kaust** |
 
-Need õigused lubavad sisselogimisskriptil (22.9) kasutaja esimesel sisselogimisel tema kausta **automaatselt luua**. Skript töötab kasutaja nimel, seega saab loodud kausta omanikuks see kasutaja ja CREATOR OWNER annab talle sellele kaustale täieliku õiguse. Teiste kasutajate kaustadele tal õigust pole ja ABE peidab need ka nimekirjast. Kasutaja ise ega administraator ei pea kausta käsitsi looma.
+Need õigused lubavad sisselogimisskriptil (22.11) kasutaja esimesel sisselogimisel tema kausta **automaatselt luua**. Skript töötab kasutaja nimel, seega saab loodud kausta omanikuks see kasutaja ja CREATOR OWNER annab talle sellele kaustale täieliku õiguse. Teiste kasutajate kaustadele tal õigust pole ja ABE peidab need ka nimekirjast. Kasutaja ise ega administraator ei pea kausta käsitsi looma.
+
+Õigused seatakse **mõlemas serveris** – siis on AD2 koopia kohe kasutatav, kui see peaks AD1 asemele astuma. Alamkaustade ja failide õigused kopeerib DFS Replication ise.
 
 **Variant A: GUI**
 
-1. DC1 File Exploreris ava `\\CORE1\F$` → paremklikk `Kasutajad` → *Properties → Security → Advanced*.
+1. AD1 File Exploreris ava `\\AD1\F$` → paremklikk `Kasutajad` → *Properties → Security → Advanced*.
 2. **Disable inheritance** → **Remove all inherited permissions from this object**.
 3. *Add* → *Select a principal* `SYSTEM` → **Full control**, *Applies to*: *This folder, subfolders and files* → OK.
 4. *Add* → `Domain Admins` → **Full control**, *This folder, subfolders and files* → OK.
 5. *Add* → `CREATOR OWNER` → **Full control**, *Applies to*: **Subfolders and files only** → OK.
 6. *Add* → `DL_Isiklik_Ketas` → *Applies to*: **This folder only** → *Show advanced permissions* → jäta märgituks ainult **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK.
 7. *Apply* → OK. Kontroll: aknas on täpselt neli kirjet, *Inherited from* = None (vt skeemid peatükis 15.3).
+8. Korda samme 1–7 kaustal `\\AD2\F$\Kasutajad`.
 
 ![Skeem · NTFS: Permission Entry, DL_Isiklik_Ketas](joonised/22-skeem-ntfs-ryhm.png)
 
@@ -118,7 +142,7 @@ Need õigused lubavad sisselogimisskriptil (22.9) kasutaja esimesel sisselogimis
 **Variant B: PowerShell (icacls)**
 
 ```powershell
-Invoke-Command -ComputerName CORE1 -ScriptBlock {
+Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
   icacls F:\Kasutajad /inheritance:r
   icacls F:\Kasutajad /grant:r "SYSTEM:(OI)(CI)F" "PERENIMI\Domain Admins:(OI)(CI)F" "CREATOR OWNER:(OI)(CI)(IO)F"
   icacls F:\Kasutajad /grant "PERENIMI\DL_Isiklik_Ketas:(RD,AD,X,RA)"
@@ -126,13 +150,16 @@ Invoke-Command -ComputerName CORE1 -ScriptBlock {
 }
 ```
 
-### 22.7 Samm 5: 100 MB automaatkvoot
+### 22.7 Samm 5: 100 MB automaatkvoot mõlemas serveris
+
+FSRM-i seaded **ei replikeeru** DFS-iga. Kui automaatkvoot oleks ainult AD1-l, poleks AD2 koopial piirangut ja pärast AD2-le ümberlülitamist saaksid kasutajad salvestada piiramatult. Seepärast tehakse mall ja automaatkvoot mõlemasse serverisse.
 
 **Variant A: GUI**
 
-1. DC1: *Tools → File Server Resource Manager* → paremklikk *File Server Resource Manager (Local)* → **Connect to Another Computer** → `CORE1`.
+1. AD1: *Tools → File Server Resource Manager*.
 2. *Quota Management → Quota Templates* → paremklikk **Create Quota Template...** → *Template name* `Kasutaja 100 MB`, *Limit* **100 MB**, **Hard quota** → soovi korral *Add...* lävi 85% (*Event Log → Send warning to event log*) → OK.
-3. *Quota Management → Quotas* → paremklikk **Create Quota...** → *Quota path* `F:\Kasutajad` → **Auto apply template and create quotas on existing and new subfolders** → *Derive properties from this quota template*: `Kasutaja 100 MB` → *Create* (vt skeem peatükis 13.4).
+3. *Quota Management → Quotas* → paremklikk **Create Quota...** → *Quota path* `F:\Kasutajad` → **Auto apply template and create quotas on existing and new subfolders** → *Derive properties from this quota template*: `Kasutaja 100 MB` → *Create*.
+4. Paremklikk *File Server Resource Manager (Local)* → **Connect to Another Computer** → `AD2` → korda samme 2–3.
 
 ![Skeem · FSRM: Create Quota (automaatkvoot)](joonised/13-skeem-fsrm-kvoot.png)
 
@@ -141,7 +168,7 @@ Invoke-Command -ComputerName CORE1 -ScriptBlock {
 **Variant B: PowerShell**
 
 ```powershell
-Invoke-Command -ComputerName CORE1 -ScriptBlock {
+Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
   $hoiatus = New-FsrmAction -Type Event -EventType Warning -Body "[Source Io Owner] on täitnud [Quota Used Percent]% kvoodist: [Quota Path]"
   $t85 = New-FsrmQuotaThreshold -Percentage 85 -Action $hoiatus
   New-FsrmQuotaTemplate -Name "Kasutaja 100 MB" -Size 100MB -Threshold $t85
@@ -149,13 +176,72 @@ Invoke-Command -ComputerName CORE1 -ScriptBlock {
 }
 ```
 
-### 22.8 Samm 6: arvuti-GPO `C_Sisselogimine`
+### 22.8 Samm 6: DFS nimeruum `\\perenimi.local\Kasutajad`
+
+**Variant A: GUI**
+
+1. AD1: *Tools → DFS Management* → paremklikk *Namespaces* → **New Namespace...**.
+2. *Namespace Server*: `AD1` → *Next*.
+3. *Namespace Name and Settings*: *Name* **`Kasutajad`** → *Edit Settings...*: *Local path of shared folder* `F:\Kasutajad`. Kuna jagamine `Kasutajad` on juba olemas (samm 3), kasutab viisard seda ja selle õigusi → OK → *Next*.
+4. *Namespace Type*: **Domain-based namespace**, märgitud **Enable Windows Server 2008 mode** → *Next* → *Create* → *Close*. Nimeruumi tee on nüüd `\\perenimi.local\Kasutajad`.
+5. **ABE:** paremklikk `\\perenimi.local\Kasutajad` → *Properties* → vahekaart *Advanced* → märgi **Enable access-based enumeration for this namespace** → OK.
+6. **Teine nimeruumiserver:** paremklikk nimeruum → **Add Namespace Server...** → `AD2` → (jagamine `Kasutajad` on AD2-l olemas) → OK.
+7. **AD2 varuks:** vali nimeruum → vahekaart **Namespace Servers** → paremklikk `\\AD2\Kasutajad` → **Disable Namespace Server** (referral välja). Kliendid suunatakse nüüd alati AD1-le; AD2 jääb ajakohaseks varuks.
+
+![Skeem · DFS: nimeruumi serverid (AD2 varuks)](joonised/22-skeem-dfs-nimeruum.png)
+
+*Skeem · DFS: nimeruumi serverid (AD2 varuks)*
+
+**Variant B: PowerShell**
+
+```powershell
+New-DfsnRoot -Path "\\perenimi.local\Kasutajad" -TargetPath "\\AD1.perenimi.local\Kasutajad" `
+  -Type DomainV2 -EnableAccessBasedEnumeration $true
+New-DfsnRootTarget -Path "\\perenimi.local\Kasutajad" -TargetPath "\\AD2.perenimi.local\Kasutajad"
+Set-DfsnRootTarget -Path "\\perenimi.local\Kasutajad" -TargetPath "\\AD2.perenimi.local\Kasutajad" -State Offline
+Get-DfsnRootTarget -Path "\\perenimi.local\Kasutajad"     # AD1 Online, AD2 Offline
+```
+
+### 22.9 Samm 7: DFS replikatsioon AD1 → AD2
+
+**Variant A: GUI**
+
+1. *DFS Management* → paremklikk **Replication** → **New Replication Group...**.
+2. *Replication Group Type*: **Multipurpose replication group** → *Next*.
+3. *Name*: `RG-Kasutajad` → *Next*.
+4. *Replication Group Members*: *Add...* → `AD1` ja `AD2` → *Next*.
+5. *Topology Selection*: **Full mesh** → *Next*.
+6. *Replication Group Schedule and Bandwidth*: **Replicate continuously using the specified bandwidth**, *Full* → *Next*.
+7. *Primary Member*: **AD1** (tema sisu loetakse esialgsel sünkroniseerimisel õigeks) → *Next*.
+8. *Folders to Replicate*: *Add...* → *Local path* `F:\Kasutajad`, *Name* `Kasutajad`, *Permissions*: **Keep existing permissions** → OK → *Next*.
+9. *Local Path of Kasutajad on Other Members*: vali **AD2** → *Edit...* → **Enabled**, *Local path* `F:\Kasutajad` → OK → *Next* → *Create* → *Close*.
+10. Esialgne sünkroniseerimine algab, kui mõlemad serverid on AD-st konfiguratsiooni lugenud (kuni ~15 min). Valmis olekut näitab AD2 logis *DFS Replication* sündmus **4104**.
+
+![Skeem · DFS: Replicate Folder Wizard, Primary Member](joonised/14-skeem-dfs-primary.png)
+
+*Skeem · DFS: esmane liige (sama põhimõte nagu peatükis 14)*
+
+**Variant B: PowerShell**
+
+```powershell
+New-DfsReplicationGroup -GroupName RG-Kasutajad |
+  New-DfsReplicatedFolder -FolderName Kasutajad |
+  Add-DfsrMember -ComputerName AD1, AD2
+Add-DfsrConnection -GroupName RG-Kasutajad -SourceComputerName AD1 -DestinationComputerName AD2
+Set-DfsrMembership -GroupName RG-Kasutajad -FolderName Kasutajad -ComputerName AD1 -ContentPath F:\Kasutajad -PrimaryMember $true -Force
+Set-DfsrMembership -GroupName RG-Kasutajad -FolderName Kasutajad -ComputerName AD2 -ContentPath F:\Kasutajad -Force
+Update-DfsrConfigurationFromAD -ComputerName AD1, AD2     # kiirendab algust
+```
+
+`Add-DfsrConnection` loob kahesuunalise ühenduse: kui AD2 on mingil ajal aktiivne, liiguvad muudatused ka tagasi AD1-le.
+
+### 22.10 Samm 8: arvuti-GPO `C_Sisselogimine`
 
 Kaks seadet: arvuti ootab sisselogimisel võrku (muidu ei pruugi GPO esimesel korral rakenduda) ja sisselogimisskript käivitub kohe. Windows käivitab sisselogimisskripte vaikimisi **5-minutilise viivitusega**, mis tuleb nulliks seada. Kui peatüki 15 GPO `C_Oota_Vorku` on olemas, lisa teine seade sinna.
 
 **Variant A: GUI**
 
-1. DC1: `gpmc.msc` → *perenimi.local → Group Policy Objects* → *New* → `C_Sisselogimine` → paremklikk → **Edit**.
+1. AD1: `gpmc.msc` → *perenimi.local → Group Policy Objects* → *New* → `C_Sisselogimine` → paremklikk → **Edit**.
 2. *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
 3. *Computer Configuration → Policies → Administrative Templates → System → Group Policy* → **Configure Logon Script Delay** → *Enabled*, *minutes* **0**.
 4. Sulge redaktor → paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `C_Sisselogimine`.
@@ -176,20 +262,20 @@ Set-GPRegistryValue -Name C_Sisselogimine -Key "HKLM\Software\Policies\Microsoft
   -ValueName AsyncScriptDelay -Type DWord -Value 0
 ```
 
-### 22.9 Samm 7: kasutaja-GPO `U_Isiklik_Ketas_Z` ja skript
+### 22.11 Samm 9: kasutaja-GPO `U_Isiklik_Ketas_Z` ja skript
 
-Skript `Isiklik_Z.cmd` (salvesta Notepadis, *Save as type: All Files*, kodeering ANSI):
+Skript `Isiklik_Z.cmd` (salvesta Notepadis, *Save as type: All Files*, kodeering ANSI). Tee on DFS-i nimi, mitte serveri nimi – nii ei pea skripti muutma, kui aktiivne server vahetub:
 
 ```bat
 @echo off
-rem Isiklik võrguketas Z: – loob puuduva kausta ja kaardistab selle
-set "JUUR=\\core1.perenimi.local\Kasutajad$"
+rem Isiklik võrguketas Z: – loob puuduva kausta ja kaardistab selle (DFS)
+set "JUUR=\\perenimi.local\Kasutajad"
 if not exist "%JUUR%\%USERNAME%\" mkdir "%JUUR%\%USERNAME%"
 net use Z: /delete /y >nul 2>&1
 net use Z: "%JUUR%\%USERNAME%" /persistent:no
 ```
 
-Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselogimisel**. Kui kasutaja logib domeeni esimest korda ja kausta `F:\Kasutajad\<kasutajanimi>` veel pole, loob skript selle; järgmistel kordadel on kaust olemas ja skript ainult kaardistab `Z:`. Skript töötab sisse loginud kasutaja nimel (tema õigustega), seetõttu saab loodud kausta omanikuks see kasutaja ja CREATOR OWNER reegel annab talle kaustale täisõiguse. FSRM märkab uue kausta ja paneb sellele kohe 100 MB kvoodi.
+Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselogimisel**. Kui kasutaja logib domeeni esimest korda ja tal pole veel kausta, loob skript selle (DFS suunab loomise AD1-le, kust see replikeerub AD2-le); järgmistel kordadel on kaust olemas ja skript ainult kaardistab `Z:`. Skript töötab sisse loginud kasutaja nimel (tema õigustega), seetõttu saab loodud kausta omanikuks see kasutaja ja CREATOR OWNER reegel annab talle kaustale täisõiguse. FSRM märkab uue kausta ja paneb sellele kohe 100 MB kvoodi.
 
 **Variant A: GUI**
 
@@ -224,36 +310,34 @@ Set-GPPermission -Name U_Isiklik_Ketas_Z -TargetName "DL_Isiklik_Ketas" -TargetT
 
 Skripti **registreerimine** GPO-s (samm 3 GUI-s) on lihtsaim teha GPMC-s: PowerShelli moodulil sisselogimisskripti lisamise käsku pole.
 
-### 22.10 Kontroll
+### 22.12 Kontroll ja ümberlülitus AD2-le
 
 1. Kliendil (administraatorina): `gpupdate /force` ja **taaskäivita** (arvuti-GPO).
 2. Logi sisse rühma liikmena, kes pole varem sisse loginud. Mõne sekundi jooksul ilmub Exploreris **`Z:`**; selle omadustes on maht **100 MB**.
-3. Kliendil: `whoami /groups | findstr DL_Isiklik_Ketas` (rühm tokenis), `gpresult /r` (*Applied GPOs*: `U_Isiklik_Ketas_Z`), `net use` (`Z:` → `\\core1.perenimi.local\Kasutajad$\<nimi>`).
-4. CORE1-l: `Get-FsrmQuota -Path F:\Kasutajad\*` näitab uut kausta 100 MB piiranguga.
-5. Kopeeri `Z:`-le üle 100 MB faile – kopeerimine katkeb teatega, et ruumi pole.
-6. Ava `\\core1.perenimi.local\Kasutajad$` – näha on ainult oma kaust; teise kasutaja kaust annab *Access denied*.
-7. Logi sisse kasutajana, kes **ei** kuulu rühma: `Z:` ei teki ja `gpresult /r` näitab GPO-d *Denied GPOs* all (*Security Filtering*).
+3. Kliendil: `whoami /groups | findstr DL_Isiklik_Ketas` (rühm tokenis), `gpresult /r` (*Applied GPOs*: `U_Isiklik_Ketas_Z`), `net use` (`Z:` → `\\perenimi.local\Kasutajad\<nimi>`).
+4. Kliendil Exploreris: paremklikk `Z:` → *Properties* → vahekaart **DFS** näitab aktiivset serverit (`\\AD1\Kasutajad`).
+5. AD1-l ja AD2-l: `Get-FsrmQuota -Path F:\Kasutajad\*` – uus kaust on mõlemas serveris 100 MB piiranguga (AD2-l pärast replikatsiooni).
+6. Salvesta `Z:`-le fail ja kontrolli mõne hetke pärast, et see on olemas ka `\\AD2\F$\Kasutajad\<nimi>` all.
+7. Kopeeri `Z:`-le üle 100 MB faile – kopeerimine katkeb teatega, et ruumi pole.
+8. Ava `\\perenimi.local\Kasutajad` – näha on ainult oma kaust; teise kasutaja kaust annab *Access denied*.
+9. Logi sisse kasutajana, kes **ei** kuulu rühma: `Z:` ei teki ja `gpresult /r` näitab GPO-d *Denied GPOs* all (*Security Filtering*).
 
 ![Skeem · Tulemus: Z: ketas Exploreris](joonised/22-skeem-tulemus-z.png)
 
 *Skeem · Tulemus: Z: ketas Exploreris*
 
-### 22.11 Tõrkeotsing
+**Ümberlülitus, kui AD1 on maas:** *DFS Management* → nimeruum → *Namespace Servers* → paremklikk `\\AD2\Kasutajad` → **Enable Namespace Server** (ja AD1 korral *Disable*). PowerShellis:
 
-| Sümptom | Põhjus ja lahendus |
-| --- | --- |
-| `Z:` tekib alles \~5 minuti pärast | *Configure Logon Script Delay* puudub või arvuti pole pärast `C_Sisselogimine` loomist taaskäivitunud |
-| `Z:` ei teki üldse | Kasutaja pole rühmas (või pole pärast lisamist uuesti sisse loginud); *Delegation* all puudub *Authenticated Users: Read*; GPO pole lingitud kasutaja OU-le |
-| Skript käivitub, kuid kausta ei teki (*Access is denied*) | Juurkaustal puudub rühmale „Create folders / append data“ (22.6) või jagamisõigus |
-| Kasutaja näeb teiste kaustu | Rühma õigus pole „This folder only“ või pärimine on sees; ABE väljas |
-| `Z:` maht pole 100 MB | Automaatkvoot puudub või on vale teega (peab olema `F:\Kasutajad`, mitte kasutaja kaust). Loo see 22.7 järgi – automaatkvoot rakendub ka juba olemasolevatele alamkaustadele. Kontroll: `Get-FsrmAutoQuota` |
-| Skript ei käivitu üldse | Fail pole GPO *Logon* kaustas või pole *Add...* kaudu registreeritud; vaata kliendil `gpresult /h C:\gp.html` → *Scripts* |
+```powershell
+Set-DfsnRootTarget -Path "\\perenimi.local\Kasutajad" -TargetPath "\\AD2.perenimi.local\Kasutajad" -State Online
+Set-DfsnRootTarget -Path "\\perenimi.local\Kasutajad" -TargetPath "\\AD1.perenimi.local\Kasutajad" -State Offline
+```
 
-**Kontrollküsimused:** miks kasutatakse siin skripti, mitte ainult GPP *Drive Maps*-i? Mis tagab, et kasutaja ei näe teiste kaustu? Miks on GPO vahekaardil *Delegation* vaja *Authenticated Users: Read* õigust?
+Kliendid hoiavad DFS-i suunamist (*referral*) vahemälus kuni 5 minutit; kiirendamiseks kliendil `dfsutil cache referral flush` või logi välja ja sisse. Skripti ja GPO-d muuta pole vaja, sest need kasutavad DFS-i nime.
 
-### 22.12 Lisavõimalus: õpilased 100 MB, õpetajad 200 MB
+### 22.13 Lisavõimalus: õpilased 100 MB, õpetajad 200 MB
 
-FSRM-i kvoot on seotud **kaustaga**, mitte kasutaja ega rühmaga. Seetõttu ei saa üks automaatkvoot anda eri rühmadele eri mahtu. Lahendus: kaks juurkausta, kummalgi oma automaatkvoot, ja skript valib kasutaja rühma järgi õige juurkausta.
+FSRM-i kvoot on seotud **kaustaga**, mitte kasutaja ega rühmaga. Seetõttu ei saa üks automaatkvoot anda eri rühmadele eri mahtu. Lahendus: kaks alamkausta, kummalgi oma automaatkvoot, ja skript valib kasutaja rühma järgi õige alamkausta. Kasutaja tee on siis `\\perenimi.local\Kasutajad\Opilased\<nimi>` või `\\perenimi.local\Kasutajad\Opetajad\<nimi>`.
 
 | Kaust | Kes saab sinna oma kausta luua | Automaatkvoot |
 | --- | --- | --- |
@@ -261,19 +345,19 @@ FSRM-i kvoot on seotud **kaustaga**, mitte kasutaja ega rühmaga. Seetõttu ei s
 | `F:\Kasutajad\Opilased` | `DL_Isiklik_Opilased` | mall „Opilane 100 MB“ |
 | `F:\Kasutajad\Opetajad` | `DL_Isiklik_Opetajad` | mall „Opetaja 200 MB“ |
 
-Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (kasutajad võivad asuda OU-des `Õpilased` ja `Õpetajad`), need on vastavalt rühmades `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad`, ning mõlemad DL-rühmad on rühma `DL_Isiklik_Ketas` liikmed. Nii jääb GPO turvafilter (22.9) samaks.
+Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (kasutajad võivad asuda OU-des `Õpilased` ja `Õpetajad`), need on vastavalt rühmades `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad`, ning mõlemad DL-rühmad on rühma `DL_Isiklik_Ketas` liikmed. Nii jääb GPO turvafilter (22.11) samaks.
 
-> **NB!** Kui oled 22.7 järgi juba teinud automaatkvoodi kaustale `F:\Kasutajad`, eemalda see **enne** alamkaustade loomist. Muidu saaks kaust `Opilased` ise 100 MB kvoodi, mis oleks kõigi õpilaste peale kokku. Kui seal on juba kasutajakaustu, tõsta need õigesse alamkausta.
+> **NB!** Kui oled 22.7 järgi juba teinud automaatkvoodi kaustale `F:\Kasutajad`, eemalda see **enne** alamkaustade loomist – **mõlemas serveris**. Muidu saaks kaust `Opilased` ise 100 MB kvoodi, mis oleks kõigi õpilaste peale kokku. Kui seal on juba kasutajakaustu, tõsta need õigesse alamkausta. Kaustad ja õigused loo AD1-l (need replikeeruvad AD2-le); kvoodimallid ja automaatkvoodid tee mõlemas serveris.
 
 **Variant A: GUI**
 
 1. **Rühmad:** `dsa.msc` → `Labor → Ryhmad` → *New → Group*: `GG_Opilased` ja `GG_Opetajad` (**Global**, Security; kui neid veel pole) ning `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad` (**Domain local**, Security). Liikmed (*Members → Add...*): `GG_Opilased` ← õpilased; `GG_Opetajad` ← õpetajad; `DL_Isiklik_Opilased` ← `GG_Opilased`; `DL_Isiklik_Opetajad` ← `GG_Opetajad`; `DL_Isiklik_Ketas` ← `DL_Isiklik_Opilased`, `DL_Isiklik_Opetajad`.
-2. **Vana automaatkvoot maha:** `fsrm.msc` (CORE1) → *Quotas* → paremklikk `F:\Kasutajad` automaatkvoodil → **Delete**.
-3. **Kaustad:** `\\CORE1\F$\Kasutajad` alla loo kaustad `Opilased` ja `Opetajad`.
-4. **Juurkausta õigus:** `F:\Kasutajad` → *Security → Advanced* → kirje `DL_Isiklik_Ketas` → *Edit* → eemalda linnuke **Create folders / append data** (jäävad Traverse, List folder, Read attributes) → OK.
-5. **Alamkaustade õigused:** `Opilased` → *Security → Advanced → Add* → `DL_Isiklik_Opilased` → *Applies to*: **This folder only** → *Show advanced permissions*: **Traverse folder**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK. Sama kaustal `Opetajad` rühmaga `DL_Isiklik_Opetajad`. SYSTEM, Domain Admins ja CREATOR OWNER päranduvad juurkaustast.
-6. **Kvoodimallid:** *Quota Templates* → *Create Quota Template*: `Opilane 100 MB` (100 MB, Hard) ja `Opetaja 200 MB` (200 MB, Hard).
-7. **Automaatkvoodid:** *Quotas → Create Quota* → `F:\Kasutajad\Opilased` → **Auto apply template...** → `Opilane 100 MB` → *Create*; sama `F:\Kasutajad\Opetajad` → `Opetaja 200 MB`.
+2. **Vana automaatkvoot maha:** `fsrm.msc` → *Quotas* → paremklikk `F:\Kasutajad` automaatkvoodil → **Delete**. Sama AD2-l (*Connect to Another Computer*).
+3. **Kaustad:** AD1 `F:\Kasutajad` alla loo kaustad `Opilased` ja `Opetajad`.
+4. **Juurkausta õigus (mõlemas serveris):** `F:\Kasutajad` → *Security → Advanced* → kirje `DL_Isiklik_Ketas` → *Edit* → eemalda linnuke **Create folders / append data** (jäävad Traverse, List folder, Read attributes) → OK.
+5. **Alamkaustade õigused (AD1):** `Opilased` → *Security → Advanced → Add* → `DL_Isiklik_Opilased` → *Applies to*: **This folder only** → *Show advanced permissions*: **Traverse folder**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK. Sama kaustal `Opetajad` rühmaga `DL_Isiklik_Opetajad`. SYSTEM, Domain Admins ja CREATOR OWNER päranduvad juurkaustast.
+6. **Kvoodimallid (mõlemas serveris):** *Quota Templates* → *Create Quota Template*: `Opilane 100 MB` (100 MB, Hard) ja `Opetaja 200 MB` (200 MB, Hard).
+7. **Automaatkvoodid (mõlemas serveris):** *Quotas → Create Quota* → `F:\Kasutajad\Opilased` → **Auto apply template...** → `Opilane 100 MB` → *Create*; sama `F:\Kasutajad\Opetajad` → `Opetaja 200 MB`. AD2-l tee see pärast seda, kui kaustad on sinna replikeerunud.
 8. **Skript:** asenda GPO `U_Isiklik_Ketas_Z` kaustas (*Logon → Show Files...*) fail `Isiklik_Z.cmd` allpool oleva uue versiooniga. GPO-s endas midagi muuta pole vaja.
 
 **Variant B: PowerShell**
@@ -290,14 +374,18 @@ Add-ADGroupMember DL_Isiklik_Ketas    -Members DL_Isiklik_Opilased, DL_Isiklik_O
 Get-ADUser -SearchBase "OU=Õpilased,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opilased -Members $_ }
 Get-ADUser -SearchBase "OU=Õpetajad,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opetajad -Members $_ }
 
-# CORE1: kvoodid, kaustad ja õigused
-Invoke-Command -ComputerName CORE1 -ScriptBlock {
+# 1) Mõlemas serveris: vana automaatkvoot maha, juurkausta õigus ilma Create folders'ita
+Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
   Remove-FsrmAutoQuota -Path F:\Kasutajad -Confirm:$false -ErrorAction SilentlyContinue
-  New-Item F:\Kasutajad\Opilased, F:\Kasutajad\Opetajad -ItemType Directory -Force | Out-Null
   icacls F:\Kasutajad /remove:g "PERENIMI\DL_Isiklik_Ketas"
   icacls F:\Kasutajad /grant "PERENIMI\DL_Isiklik_Ketas:(RD,X,RA)"
-  icacls F:\Kasutajad\Opilased /grant "PERENIMI\DL_Isiklik_Opilased:(RD,AD,X,RA)"
-  icacls F:\Kasutajad\Opetajad /grant "PERENIMI\DL_Isiklik_Opetajad:(RD,AD,X,RA)"
+}
+# 2) AD1: alamkaustad ja nende õigused (replikeeruvad AD2-le)
+New-Item F:\Kasutajad\Opilased, F:\Kasutajad\Opetajad -ItemType Directory -Force | Out-Null
+icacls F:\Kasutajad\Opilased /grant "PERENIMI\DL_Isiklik_Opilased:(RD,AD,X,RA)"
+icacls F:\Kasutajad\Opetajad /grant "PERENIMI\DL_Isiklik_Opetajad:(RD,AD,X,RA)"
+# 3) Mõlemas serveris (AD2-l pärast replikatsiooni): mallid ja automaatkvoodid
+Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
   New-FsrmQuotaTemplate -Name "Opilane 100 MB" -Size 100MB
   New-FsrmQuotaTemplate -Name "Opetaja 200 MB" -Size 200MB
   New-FsrmAutoQuota -Path F:\Kasutajad\Opilased -Template "Opilane 100 MB"
@@ -307,12 +395,12 @@ Invoke-Command -ComputerName CORE1 -ScriptBlock {
 
 OU nimes on täpitäht (`Õpilased`). Kui sinu OU on nimega `Opilased`, muuda `-SearchBase` vastavalt.
 
-**Uus skript `Isiklik_Z.cmd`** (asendab 22.9 versiooni):
+**Uus skript `Isiklik_Z.cmd`** (asendab 22.11 versiooni):
 
 ```bat
 @echo off
-rem Isiklik võrguketas Z: – õpilased 100 MB, õpetajad 200 MB
-set "JUUR=\\core1.perenimi.local\Kasutajad$"
+rem Isiklik võrguketas Z: – õpilased 100 MB, õpetajad 200 MB (DFS)
+set "JUUR=\\perenimi.local\Kasutajad"
 set "ALAM=Opilased"
 whoami /groups | find /i "DL_Isiklik_Opetajad" >nul && set "ALAM=Opetajad"
 set "KAUST=%JUUR%\%ALAM%\%USERNAME%"
@@ -323,7 +411,23 @@ net use Z: "%KAUST%" /persistent:no
 
 `whoami /groups` näitab ka pesastatud rühmi, seega leiab skript rühma `DL_Isiklik_Opetajad` ka siis, kui kasutaja on sinna lisatud `GG_Opetajad` kaudu. Kui kasutaja on mõlemas rühmas, saab ta õpetaja kausta (200 MB).
 
-**Kontroll:** logi sisse õpilasena – `Z:` maht on 100 MB ja kaust tekib `F:\Kasutajad\Opilased` alla; õpetajana – 200 MB ja `F:\Kasutajad\Opetajad` alla. CORE1-l: `Get-FsrmQuota -Path F:\Kasutajad\Opilased\*` ja `Get-FsrmQuota -Path F:\Kasutajad\Opetajad\*`. Õpilane ei näe kausta `Opetajad` sisu (ABE peidab kausta, millele tal õigust pole).
+**Kontroll:** logi sisse õpilasena – `Z:` maht on 100 MB ja kaust tekib `F:\Kasutajad\Opilased` alla; õpetajana – 200 MB ja `F:\Kasutajad\Opetajad` alla. Serverites: `Get-FsrmQuota -Path F:\Kasutajad\Opilased\*` ja `Get-FsrmQuota -Path F:\Kasutajad\Opetajad\*`. Õpilane ei näe kausta `Opetajad` sisu (ABE peidab kausta, millele tal õigust pole).
+
+### 22.14 Tõrkeotsing
+
+| Sümptom | Põhjus ja lahendus |
+| --- | --- |
+| `Z:` tekib alles \~5 minuti pärast | *Configure Logon Script Delay* puudub või arvuti pole pärast `C_Sisselogimine` loomist taaskäivitunud |
+| `Z:` ei teki üldse | Kasutaja pole rühmas (või pole pärast lisamist uuesti sisse loginud); *Delegation* all puudub *Authenticated Users: Read*; GPO pole lingitud kasutaja OU-le |
+| `\\perenimi.local\Kasutajad` ei avane | Nimeruumi pole või mõlemad juursihtmärgid on *Disabled*; kliendi DNS ei osuta DC-le. Kontroll: `Get-DfsnRootTarget -Path \\perenimi.local\Kasutajad`, kliendil `dfsutil diag viewdfspath \\perenimi.local\Kasutajad` |
+| Skript käivitub, kuid kausta ei teki (*Access is denied*) | Juurkaustal puudub rühmale „Create folders / append data“ (22.6) või jagamisõigus |
+| Kasutaja näeb teiste kaustu | Rühma õigus pole „This folder only“ või pärimine on sees; ABE väljas (jagamisel ja nimeruumis) |
+| `Z:` maht pole 100 MB | Automaatkvoot puudub või on vale teega (peab olema `F:\Kasutajad`). Loo see 22.7 järgi – automaatkvoot rakendub ka olemasolevatele alamkaustadele. Kontroll: `Get-FsrmAutoQuota` |
+| Fail ei jõua AD2-le | Esialgne sünkroniseerimine pole lõppenud (AD2 logis sündmus 4104 puudub) või replikatsioonirühm on vale; `Update-DfsrConfigurationFromAD -ComputerName AD1, AD2`, olek: `Get-DfsrState -ComputerName AD2` |
+| Pärast AD2-le ümberlülitamist kvoot ei kehti | Automaatkvoot tehti ainult AD1-le – FSRM-i seaded ei replikeeru (22.7) |
+| Skript ei käivitu üldse | Fail pole GPO *Logon* kaustas või pole *Add...* kaudu registreeritud; vaata kliendil `gpresult /h C:\gp.html` → *Scripts* |
+
+**Kontrollküsimused:** miks kasutatakse siin skripti, mitte ainult GPP *Drive Maps*-i? Miks on AD2 nimeruumi sihtmärk välja lülitatud, kuigi andmed replikeeruvad? Miks tuleb FSRM-i automaatkvoot teha mõlemasse serverisse? Mis tagab, et kasutaja ei näe teiste kaustu?
 
 ---
 
