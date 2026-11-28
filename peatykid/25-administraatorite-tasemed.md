@@ -24,7 +24,7 @@ Iga taseme GPO keelab teiste tasemete administraatoritel selle taseme masinatess
 | Termin | Selgitus |
 | --- | --- |
 | Tasemete mudel (*tiered administration model*) | Masinad ja kontod jagatakse tasemetesse 0, 1, 2. Konto haldab ja logib sisse ainult oma taseme masinatesse. Microsofti uuem nimetus on *Enterprise Access Model* (*control plane*, *management plane*, *user access*), põhimõte on sama. |
-| Adminkonto | Eraldi kasutajakonto ainult haldustööks, nt `t2.mari.maasikas`. Sellega ei loeta e-posti ega sirvita veebi. |
+| Adminkonto | Eraldi kasutajakonto ainult haldustööks, nt `wa.mari.maasikas`. Sellega ei loeta e-posti ega sirvita veebi. |
 | Tavakonto | Inimese igapäevane konto (`mari.maasikas`) ilma administraatoriõigusteta. |
 | Kasutajaõiguste määramine (*User Rights Assignment*) | GPO jaotis, mis määrab, kes tohib arvutisse sisse logida ja kuidas. *Deny*-õigus on tugevam kui *Allow*. |
 | Sisselogimise viisid | Lokaalne (klaviatuuri taga, ka `runas`), kaugtöölaud (RDP), võrgu kaudu (SMB, WinRM, `\\arvuti\C$`), pakktöö (*Scheduled Task*) ja teenus. Iga viisi jaoks on eraldi *Deny*-õigus. |
@@ -37,13 +37,15 @@ Iga taseme GPO keelab teiste tasemete administraatoritel selle taseme masinatess
 | | Tase 0 | Tase 1 | Tase 2 |
 | --- | --- | --- | --- |
 | Masinad | OU `Domain Controllers` (AD1, AD2) | OU `Labor → Serverid` (laboris WIN11-02) | OU `Labor → Arvutid` (WIN11-01) |
-| Adminkonto | `t0.mari.maasikas` | `t1.mari.maasikas` | `t2.mari.maasikas` |
+| Adminkonto | `da.mari.maasikas` | `sa.mari.maasikas` | `wa.mari.maasikas` |
 | Konto asukoht | `Labor → Adminid → Tase0` | `Labor → Adminid → Tase1` | `Labor → Adminid → Tase2` |
-| Rühm | `Domain Admins` + `Protected Users` | `GG_T1_Adminid` → `DL_Serverite_Adminid` | `GG_T2_Adminid` → `DL_Kohalikud_Adminid` |
+| Rühm | `Domain Admins` + `Protected Users` | `GG_SA_Adminid` → `DL_Serverite_Adminid` | `GG_WA_Adminid` → `DL_Kohalikud_Adminid` |
 | Õigused | kogu domeen | serverite kohalik Administrators, serveriobjektid AD-s | tööjaamade kohalik Administrators, kasutajate paroolid, arvutiobjektid AD-s, LAPS |
 | Piirangu-GPO | `C_Tase0_Piirangud` | `C_Tase1_Piirangud` | `C_Tase2_Piirangud` |
-| Keelatud sisse logima | T1, T2 | T0, T2 | T0, T1 |
+| Keelatud sisse logima | `sa` ja `wa` kontod | `da` ja `wa` kontod | `da` ja `sa` kontod |
 | Kust hallatakse | otse AD1-lt (laboris), tootmises eraldi haldusjaamast (PAW) | serverist endast või taseme 1 haldusserverist | oma tööjaamast `runas`-iga (RSAT) |
+
+Adminkonto nime eesliide näitab rolli: **wa** – *workstation admin* (tööjaamade administraator), **sa** – *server admin* (serverite administraator), **da** – *domain admin* (domeeni administraator). Sama eesliide on rühmade nimedes (`GG_WA_Adminid`, `GG_SA_Adminid`), nii et nimest on kohe näha, mis tasemega on tegu.
 
 Rühmad järgivad AGDLP põhimõtet: konto → globaalrühm (`GG_`) → domeenilokaalne rühm (`DL_`) → õigus. Domeenilokaalne rühm `DL_Kohalikud_Adminid` on tehtud peatükis 23 (seade 21).
 
@@ -60,14 +62,14 @@ Rühmad järgivad AGDLP põhimõtet: konto → globaalrühm (`GG_`) → domeenil
 
 1. **OU-d.** `dsa.msc` → paremklikk `Labor → Adminid` → *New → Organizational Unit* → `Tase0`. Korda: `Tase1`, `Tase2`.
 2. **Rühmad.**
-   - `Labor → Adminid → Tase1` → *New → Group* → `GG_T1_Adminid`, **Global**, **Security**.
-   - `Labor → Adminid → Tase2` → *New → Group* → `GG_T2_Adminid`, **Global**, **Security**.
+   - `Labor → Adminid → Tase1` → *New → Group* → `GG_SA_Adminid`, **Global**, **Security**.
+   - `Labor → Adminid → Tase2` → *New → Group* → `GG_WA_Adminid`, **Global**, **Security**.
    - `Labor → Ryhmad` → *New → Group* → `DL_Serverite_Adminid`, **Domain local**, **Security**.
 3. **Kontod.** Paremklikk `Labor → Adminid → Tase2` → *New → User*:
-   - *First name* `Mari`, *Last name* `Maasikas`, *Full name* `Mari Maasikas (T2 admin)`, *User logon name* `t2.mari.maasikas` → *Next*;
+   - *First name* `Mari`, *Last name* `Maasikas`, *Full name* `Mari Maasikas (tööjaama admin)`, *User logon name* `wa.mari.maasikas` → *Next*;
    - tugev algparool, märgi **User must change password at next logon** → *Next* → *Finish*.
 
-   Korda OU-des `Tase1` (`t1.mari.maasikas`, *Full name* `Mari Maasikas (T1 admin)`) ja `Tase0` (`t0.mari.maasikas`, `Mari Maasikas (T0 admin)`). *Full name* peab olema erinev, sest sama nimega objekte ei saa ühes domeenis eristada.
+   Korda OU-des `Tase1` (`sa.mari.maasikas`, *Full name* `Mari Maasikas (serveri admin)`) ja `Tase0` (`da.mari.maasikas`, `Mari Maasikas (domeeni admin)`). *Full name* peab olema erinev, sest sama nimega objekte ei saa ühes domeenis eristada.
 4. **Konto märge.** Iga adminkonto → *Properties* → vaheleht **Account** → *Account options*: märgi **Account is sensitive and cannot be delegated** (1) → **OK** (2). AES 256 märkeruut on valikuline.
 
    ![Skeem · konto omadused: Account is sensitive and cannot be delegated](joonised/25-skeem-konto-valikud.png)
@@ -76,11 +78,11 @@ Rühmad järgivad AGDLP põhimõtet: konto → globaalrühm (`GG_`) → domeenil
 
    | Kes | Kuhu (*Member Of → Add...*) |
    | --- | --- |
-   | `t0.mari.maasikas` | `Domain Admins`, `Protected Users` |
-   | `t1.mari.maasikas` | `GG_T1_Adminid` |
-   | `t2.mari.maasikas` | `GG_T2_Adminid` |
-   | `GG_T1_Adminid` | `DL_Serverite_Adminid` |
-   | `GG_T2_Adminid` | `DL_Kohalikud_Adminid`, `DL_LAPS_Lugejad` |
+   | `da.mari.maasikas` | `Domain Admins`, `Protected Users` |
+   | `sa.mari.maasikas` | `GG_SA_Adminid` |
+   | `wa.mari.maasikas` | `GG_WA_Adminid` |
+   | `GG_SA_Adminid` | `DL_Serverite_Adminid` |
+   | `GG_WA_Adminid` | `DL_Kohalikud_Adminid`, `DL_LAPS_Lugejad` |
 
 6. **Tavakontod välja.** Ava `DL_Kohalikud_Adminid` ja `DL_LAPS_Lugejad` → *Members*: eemalda `GG_IT` (selles on inimeste tavakontod). Kui laboris on peatükkide 7 ja 11 GPO `C_KohalikudAdminid`, mis lisab `GG_IT` tööjaamade administraatoriks, eemalda see GPO lingilt või asenda seal `GG_IT` rühmaga `DL_Kohalikud_Adminid`.
 
@@ -90,26 +92,31 @@ Rühmad järgivad AGDLP põhimõtet: konto → globaalrühm (`GG_`) → domeenil
 $lab = "OU=Labor,DC=perenimi,DC=local"
 "Tase0","Tase1","Tase2" | ForEach-Object { New-ADOrganizationalUnit $_ -Path "OU=Adminid,$lab" }
 
-New-ADGroup GG_T1_Adminid -GroupScope Global -GroupCategory Security -Path "OU=Tase1,OU=Adminid,$lab"
-New-ADGroup GG_T2_Adminid -GroupScope Global -GroupCategory Security -Path "OU=Tase2,OU=Adminid,$lab"
+New-ADGroup GG_SA_Adminid -GroupScope Global -GroupCategory Security -Path "OU=Tase1,OU=Adminid,$lab"
+New-ADGroup GG_WA_Adminid -GroupScope Global -GroupCategory Security -Path "OU=Tase2,OU=Adminid,$lab"
 New-ADGroup DL_Serverite_Adminid -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,$lab"
 
 $pw = Read-Host "Algparool" -AsSecureString
-foreach ($t in 0, 1, 2) {
-  $n = "t$t.mari.maasikas"
-  New-ADUser -Name "Mari Maasikas (T$t admin)" -SamAccountName $n -UserPrincipalName "$n@perenimi.local" `
-    -GivenName Mari -Surname Maasikas -Path "OU=Tase$t,OU=Adminid,$lab" `
+$kontod = @(
+  @{ Eesliide = 'da'; Nimi = 'domeeni admin';   OU = 'Tase0' },
+  @{ Eesliide = 'sa'; Nimi = 'serveri admin';   OU = 'Tase1' },
+  @{ Eesliide = 'wa'; Nimi = 'tööjaama admin'; OU = 'Tase2' }
+)
+foreach ($k in $kontod) {
+  $n = "$($k.Eesliide).mari.maasikas"
+  New-ADUser -Name "Mari Maasikas ($($k.Nimi))" -SamAccountName $n -UserPrincipalName "$n@perenimi.local" `
+    -GivenName Mari -Surname Maasikas -Path "OU=$($k.OU),OU=Adminid,$lab" `
     -AccountPassword $pw -Enabled $true -ChangePasswordAtLogon $true
   Set-ADAccountControl $n -AccountNotDelegated $true
 }
 
-Add-ADGroupMember "Domain Admins"   -Members t0.mari.maasikas
-Add-ADGroupMember "Protected Users" -Members t0.mari.maasikas
-Add-ADGroupMember GG_T1_Adminid -Members t1.mari.maasikas
-Add-ADGroupMember GG_T2_Adminid -Members t2.mari.maasikas
-Add-ADGroupMember DL_Serverite_Adminid -Members GG_T1_Adminid
-Add-ADGroupMember DL_Kohalikud_Adminid -Members GG_T2_Adminid
-Add-ADGroupMember DL_LAPS_Lugejad      -Members GG_T2_Adminid
+Add-ADGroupMember "Domain Admins"   -Members da.mari.maasikas
+Add-ADGroupMember "Protected Users" -Members da.mari.maasikas
+Add-ADGroupMember GG_SA_Adminid -Members sa.mari.maasikas
+Add-ADGroupMember GG_WA_Adminid -Members wa.mari.maasikas
+Add-ADGroupMember DL_Serverite_Adminid -Members GG_SA_Adminid
+Add-ADGroupMember DL_Kohalikud_Adminid -Members GG_WA_Adminid
+Add-ADGroupMember DL_LAPS_Lugejad      -Members GG_WA_Adminid
 Remove-ADGroupMember DL_Kohalikud_Adminid -Members GG_IT -Confirm:$false
 Remove-ADGroupMember DL_LAPS_Lugejad      -Members GG_IT -Confirm:$false
 ```
@@ -120,7 +127,7 @@ Remove-ADGroupMember DL_LAPS_Lugejad      -Members GG_IT -Confirm:$false
 
 ### 25.5 Samm 2: tööjaamade ja serverite administraatorid
 
-**Tööjaamad (tase 2).** Peatüki 23 GPO `C_Kohalikud_Adminid` paneb igasse OU `Arvutid` arvutisse kohalikku rühma Administrators ainult `Domain Admins` ja `DL_Kohalikud_Adminid`. Nüüd on `DL_Kohalikud_Adminid` liige `GG_T2_Adminid`, seega on `t2.mari.maasikas` kõigi tööjaamade administraator. Tasemete mudelis ei pea `Domain Admins` tööjaamades administraator olema; selle võib `C_Kohalikud_Adminid` liikmete loetelust eemaldada, kui `t2` kontod toimivad.
+**Tööjaamad (tase 2).** Peatüki 23 GPO `C_Kohalikud_Adminid` paneb igasse OU `Arvutid` arvutisse kohalikku rühma Administrators ainult `Domain Admins` ja `DL_Kohalikud_Adminid`. Nüüd on `DL_Kohalikud_Adminid` liige `GG_WA_Adminid`, seega on `wa.mari.maasikas` kõigi tööjaamade administraator. Tasemete mudelis ei pea `Domain Admins` tööjaamades administraator olema; selle võib `C_Kohalikud_Adminid` liikmete loetelust eemaldada, kui `wa` kontod toimivad.
 
 **Serverid (tase 1).**
 
@@ -139,22 +146,22 @@ Igale tasemele tehakse eraldi GPO. Kõik viis *Deny*-õigust asuvad kohas *Compu
 
 | Õigus | Rühmad |
 | --- | --- |
-| Deny access to this computer from the network | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_T1_Adminid`, **`Local account and member of Administrators group`** |
-| Deny log on as a batch job | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_T1_Adminid` |
-| Deny log on as a service | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_T1_Adminid` |
-| Deny log on locally | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_T1_Adminid` |
-| Deny log on through Remote Desktop Services | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_T1_Adminid`, **`Local account`** |
+| Deny access to this computer from the network | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_SA_Adminid`, **`Local account and member of Administrators group`** |
+| Deny log on as a batch job | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_SA_Adminid` |
+| Deny log on as a service | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_SA_Adminid` |
+| Deny log on locally | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_SA_Adminid` |
+| Deny log on through Remote Desktop Services | `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_SA_Adminid`, **`Local account`** |
 
 > **Miks on loetelus ka `Local account…`?** Kasutajaõigused **ei liitu** eri GPO-de vahel: kui kaks samale OU-le lingitud GPO-d määravad sama õiguse, kehtib ainult kõrgema prioriteediga GPO loetelu tervikuna. Peatüki 23 GPO `C_Turva_Kliendid` (seade 20) määrab samad kaks õigust kohalikele kontodele. Et kumbki seade kaotsi ei läheks, on kõik nimed ühes loetelus. Teine võimalus on teha seaded 20 ja 25 samas GPO-s.
 
-**`C_Tase1_Piirangud`** – lingi OU-le `Labor → Serverid`. Samad viis õigust, loetelus `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_T2_Adminid` (ning võrgu ja RDP õiguse juures `Local account and member of Administrators group` / `Local account`).
+**`C_Tase1_Piirangud`** – lingi OU-le `Labor → Serverid`. Samad viis õigust, loetelus `Domain Admins`, `Enterprise Admins`, `Schema Admins`, `GG_WA_Adminid` (ning võrgu ja RDP õiguse juures `Local account and member of Administrators group` / `Local account`).
 
 **`C_Tase0_Piirangud`** – lingi OU-le `Domain Controllers`. **Ainult kaks õigust:**
 
 | Õigus | Rühmad |
 | --- | --- |
-| Deny log on locally | `GG_T1_Adminid`, `GG_T2_Adminid` |
-| Deny log on through Remote Desktop Services | `GG_T1_Adminid`, `GG_T2_Adminid` |
+| Deny log on locally | `GG_SA_Adminid`, `GG_WA_Adminid` |
+| Deny log on through Remote Desktop Services | `GG_SA_Adminid`, `GG_WA_Adminid` |
 
 > **Väga oluline – domeenikontrolleritel ära keela võrgu kaudu sisselogimist.** Iga kasutaja ja arvuti loeb sisselogimisel domeenikontrolleri jagatud kaustast `SYSVOL` rühmapoliitikaid ja skripte. See on võrgu kaudu sisselogimine. Kui keelad selle rühmale, ei rakendu selle liikmetele enam GPO-d ega sisselogimisskriptid. Samuti ei tohi `C_Tase0_Piirangud` loetelus olla `Domain Admins` – siis ei pääse ükski domeeniadministraator domeenikontrollerisse.
 
@@ -173,28 +180,28 @@ Tasemete administraatorid ei ole *Domain Admins* liikmed, seega peavad nad saama
 
 ***Variant A: GUI***
 
-1. **Paroolid (tase 2).** `dsa.msc` → paremklikk `Labor → Kasutajad` → **Delegate Control...** → *Next* → *Add...* → `GG_T2_Adminid` → *Next* → märgi **Reset user passwords and force password change at next logon** (1) → **Next** (2) → *Finish*.
+1. **Paroolid (tase 2).** `dsa.msc` → paremklikk `Labor → Kasutajad` → **Delegate Control...** → *Next* → *Add...* → `GG_WA_Adminid` → *Next* → märgi **Reset user passwords and force password change at next logon** (1) → **Next** (2) → *Finish*.
 
-   ![Skeem · Delegation of Control Wizard: paroolide lähtestamine GG_T2_Adminid-le](joonised/25-skeem-delegeerimine.png)
+   ![Skeem · Delegation of Control Wizard: paroolide lähtestamine GG_WA_Adminid-le](joonised/25-skeem-delegeerimine.png)
 
-2. **Tööjaamade objektid (tase 2).** Paremklikk `Labor → Arvutid` → **Delegate Control...** → `GG_T2_Adminid` → **Create a custom task to delegate** → *Only the following objects in the folder* → märgi **Computer objects** ning all **Create selected objects in this folder** ja **Delete selected objects in this folder** → *Next* → *Permissions*: **Full Control** → *Next* → *Finish*. Nüüd saab `t2` liita arvuteid domeeni otse sellesse OU-sse ja neid hallata.
-3. **Serverite objektid (tase 1).** Sama OU-l `Labor → Serverid` rühmale `GG_T1_Adminid`.
+2. **Tööjaamade objektid (tase 2).** Paremklikk `Labor → Arvutid` → **Delegate Control...** → `GG_WA_Adminid` → **Create a custom task to delegate** → *Only the following objects in the folder* → märgi **Computer objects** ning all **Create selected objects in this folder** ja **Delete selected objects in this folder** → *Next* → *Permissions*: **Full Control** → *Next* → *Finish*. Nüüd saab `wa` liita arvuteid domeeni otse sellesse OU-sse ja neid hallata.
+3. **Serverite objektid (tase 1).** Sama OU-l `Labor → Serverid` rühmale `GG_SA_Adminid`.
 
 ***Variant B: PowerShell (`dsacls`)***
 
 ```powershell
 $lab = "OU=Labor,DC=perenimi,DC=local"
 # Tase 2: paroolide lähtestamine, "muuda parooli järgmisel sisselogimisel", lukust vabastamine
-dsacls "OU=Kasutajad,$lab" /I:S /G "PERENIMI\GG_T2_Adminid:CA;Reset Password;user" "PERENIMI\GG_T2_Adminid:WP;pwdLastSet;user" "PERENIMI\GG_T2_Adminid:WP;lockoutTime;user"
+dsacls "OU=Kasutajad,$lab" /I:S /G "PERENIMI\GG_WA_Adminid:CA;Reset Password;user" "PERENIMI\GG_WA_Adminid:WP;pwdLastSet;user" "PERENIMI\GG_WA_Adminid:WP;lockoutTime;user"
 # Tase 2: tööjaamade objektide loomine, kustutamine ja haldus
-dsacls "OU=Arvutid,$lab" /I:T /G "PERENIMI\GG_T2_Adminid:CCDC;computer"
-dsacls "OU=Arvutid,$lab" /I:S /G "PERENIMI\GG_T2_Adminid:GA;;computer"
+dsacls "OU=Arvutid,$lab" /I:T /G "PERENIMI\GG_WA_Adminid:CCDC;computer"
+dsacls "OU=Arvutid,$lab" /I:S /G "PERENIMI\GG_WA_Adminid:GA;;computer"
 # Tase 1: serverite objektid
-dsacls "OU=Serverid,$lab" /I:T /G "PERENIMI\GG_T1_Adminid:CCDC;computer"
-dsacls "OU=Serverid,$lab" /I:S /G "PERENIMI\GG_T1_Adminid:GA;;computer"
+dsacls "OU=Serverid,$lab" /I:T /G "PERENIMI\GG_SA_Adminid:CCDC;computer"
+dsacls "OU=Serverid,$lab" /I:S /G "PERENIMI\GG_SA_Adminid:GA;;computer"
 ```
 
-Kontroll: paremklikk OU → *Properties* → *Security* → *Advanced* näitab uusi kirjeid rühmadele `GG_T2_Adminid` ja `GG_T1_Adminid` (vahekaart *Security* on nähtav, kui ADUC-is on sisse lülitatud *View → Advanced Features*).
+Kontroll: paremklikk OU → *Properties* → *Security* → *Advanced* näitab uusi kirjeid rühmadele `GG_WA_Adminid` ja `GG_SA_Adminid` (vahekaart *Security* on nähtav, kui ADUC-is on sisse lülitatud *View → Advanced Features*).
 
 ### 25.8 Samm 5: rakendamine
 
@@ -203,13 +210,13 @@ Kontroll: paremklikk OU → *Properties* → *Security* → *Advanced* näitab u
    - AD1, AD2: `C_Tase0_Piirangud`;
    - WIN11-01: `C_Tase2_Piirangud`;
    - WIN11-02: `C_Tase1_Piirangud`, `C_Serverite_Adminid`.
-3. Adminkonto peab enne esimest kasutamist parooli muutma: logi iga kontoga **oma taseme** masinasse (t2 → WIN11-01, t1 → WIN11-02, t0 → AD1) ja muuda parool.
+3. Adminkonto peab enne esimest kasutamist parooli muutma: logi iga kontoga **oma taseme** masinasse (wa → WIN11-01, sa → WIN11-02, da → AD1) ja muuda parool.
 
 ### 25.9 Kuidas adminkontoga igapäevaselt töötada
 
-- **Tase 2 (helpdesk).** Mari logib WIN11-01-sse oma tavakontoga. Haldusvahendi käivitab ta adminkontoga: *Shift + paremklikk* otseteel → **Run as different user** → `PERENIMI\t2.mari.maasikas`. Käsureal: `runas /user:PERENIMI\t2.mari.maasikas "mmc dsa.msc"`. ADUC ja GPMC jaoks paigalda tööjaamale RSAT: `Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0`. UAC-aknas, kui see küsib administraatorit, sisesta samuti `t2` konto.
-- **Tase 1 (serverid).** `runas` WIN11-01-s `t1` kontoga **ei tööta** – see on lokaalne sisselogimine tööjaama ja `C_Tase2_Piirangud` keelab selle. Nii peabki olema: serveriadministraatori mandaadid ei tohi sattuda tööjaama. Serverit hallatakse serverisse endasse sisse logides või tootmises eraldi taseme 1 haldusserverilt.
-- **Tase 0 (domeen).** Domeeni hallatakse ainult domeenikontrolleril või eraldi kaitstud haldusjaamast (*Privileged Access Workstation*, PAW), mis on ise tase 0. Laboris logib `t0.mari.maasikas` otse AD1-sse.
+- **Tase 2 (helpdesk).** Mari logib WIN11-01-sse oma tavakontoga. Haldusvahendi käivitab ta adminkontoga: *Shift + paremklikk* otseteel → **Run as different user** → `PERENIMI\wa.mari.maasikas`. Käsureal: `runas /user:PERENIMI\wa.mari.maasikas "mmc dsa.msc"`. ADUC ja GPMC jaoks paigalda tööjaamale RSAT: `Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0`. UAC-aknas, kui see küsib administraatorit, sisesta samuti `wa` konto.
+- **Tase 1 (serverid).** `runas` WIN11-01-s `sa` kontoga **ei tööta** – see on lokaalne sisselogimine tööjaama ja `C_Tase2_Piirangud` keelab selle. Nii peabki olema: serveriadministraatori mandaadid ei tohi sattuda tööjaama. Serverit hallatakse serverisse endasse sisse logides või tootmises eraldi taseme 1 haldusserverilt.
+- **Tase 0 (domeen).** Domeeni hallatakse ainult domeenikontrolleril või eraldi kaitstud haldusjaamast (*Privileged Access Workstation*, PAW), mis on ise tase 0. Laboris logib `da.mari.maasikas` otse AD1-sse.
 - Ükski adminkonto ei loe e-posti ega sirvi veebi.
 
 ### 25.10 Kontroll
@@ -219,15 +226,15 @@ Kontroll: paremklikk OU → *Properties* → *Security* → *Advanced* näitab u
 | Konto | WIN11-01 (tase 2) | WIN11-02 (tase 1) | AD1 (tase 0) |
 | --- | --- | --- | --- |
 | `mari.maasikas` | logib sisse, ei ole administraator | logib sisse, ei ole administraator | keelatud (DC vaikimisi poliitika) |
-| `t2.mari.maasikas` | **logib sisse, on administraator** | keelatud | keelatud |
-| `t1.mari.maasikas` | keelatud | **logib sisse, on administraator** | keelatud |
-| `t0.mari.maasikas` | keelatud | keelatud | **logib sisse, domeeni administraator** |
+| `wa.mari.maasikas` | **logib sisse, on administraator** | keelatud | keelatud |
+| `sa.mari.maasikas` | keelatud | **logib sisse, on administraator** | keelatud |
+| `da.mari.maasikas` | keelatud | keelatud | **logib sisse, domeeni administraator** |
 
 Keelatud sisselogimisel näitab Windows teadet *The sign-in method you're trying to use isn't allowed*. Sihtmasina turvalogis on sündmus **4625**, *Failure Reason*: *The user has not been granted the requested logon type at this machine*, *Status* `0xC000015B`.
 
-**Võrgu kaudu.** AD1-l `t0` kontoga: `dir \\WIN11-01\C$` → *Logon failure: the user has not been granted the requested logon type at this computer*. WIN11-01-s `t2` kontoga (`runas`) sama käsk WIN11-01 enda vastu töötab.
+**Võrgu kaudu.** AD1-l `da` kontoga: `dir \\WIN11-01\C$` → *Logon failure: the user has not been granted the requested logon type at this computer*. WIN11-01-s `wa` kontoga (`runas`) sama käsk WIN11-01 enda vastu töötab.
 
-**Kontrollskript AD1-l** (`t0` kontoga):
+**Kontrollskript AD1-l** (`da` kontoga):
 
 ```powershell
 $lab = "OU=Labor,DC=perenimi,DC=local"
@@ -268,12 +275,12 @@ Remove-Item "$env:TEMP\ura.inf"
 
 | Sümptom | Põhjus ja lahendus |
 | --- | --- |
-| `t2` ei saa WIN11-01-s administraatoriks (UAC keeldub) | `GG_T2_Adminid` pole `DL_Kohalikud_Adminid` liige või `C_Kohalikud_Adminid` pole rakendunud. Kontrolli `Get-LocalGroupMember -SID S-1-5-32-544`. Kasutaja peab pärast rühma lisamist uuesti sisse logima. |
-| `t0` saab ikka WIN11-01-sse sisse | WIN11-01 pole taaskäivitatud või `C_Tase2_Piirangud` pole OU `Arvutid` all. `gpresult /h` → *User Rights Assignment*: kas *Winning GPO* on `C_Tase2_Piirangud`? |
+| `wa` ei saa WIN11-01-s administraatoriks (UAC keeldub) | `GG_WA_Adminid` pole `DL_Kohalikud_Adminid` liige või `C_Kohalikud_Adminid` pole rakendunud. Kontrolli `Get-LocalGroupMember -SID S-1-5-32-544`. Kasutaja peab pärast rühma lisamist uuesti sisse logima. |
+| `da` saab ikka WIN11-01-sse sisse | WIN11-01 pole taaskäivitatud või `C_Tase2_Piirangud` pole OU `Arvutid` all. `gpresult /h` → *User Rights Assignment*: kas *Winning GPO* on `C_Tase2_Piirangud`? |
 | Peatüki 23 seade 20 lakkas töötamast | Kasutajaõigused ei liitu: kõrgema prioriteediga GPO loetelu võitis. Lisa `Local account…` kirjed samasse loetellu (25.6). |
-| `t1` ei saa WIN11-02-s midagi teha | WIN11-02 pole OU-s `Serverid` või `C_Serverite_Adminid` pole lingitud. |
-| `t2` ei saa parooli lähtestada | Delegeerimine pole tehtud OU-l, kus kasutaja asub, või kasutaja on `Domain Admins` liige (AdminSDHolder kaitse – nii peabki olema). |
-| `t0` ei saa AD1-sse RDP-ga | Protected Users: kasuta nime `ad1.perenimi.local`, mitte IP-aadressi. |
+| `sa` ei saa WIN11-02-s midagi teha | WIN11-02 pole OU-s `Serverid` või `C_Serverite_Adminid` pole lingitud. |
+| `wa` ei saa parooli lähtestada | Delegeerimine pole tehtud OU-l, kus kasutaja asub, või kasutaja on `Domain Admins` liige (AdminSDHolder kaitse – nii peabki olema). |
+| `da` ei saa AD1-sse RDP-ga | Protected Users: kasuta nime `ad1.perenimi.local`, mitte IP-aadressi. |
 | Kõik on lukus | Taasta Proxmoxi hetktõmmis või logi AD1 konsooli sisseehitatud kontoga `Administrator` ja eemalda vigase GPO link. |
 
 ### 25.12 Kontrollküsimused
