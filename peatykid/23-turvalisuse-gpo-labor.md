@@ -332,6 +332,8 @@ Set-GPRegistryValue -Name C_Turva_DC -Key "HKLM\SYSTEM\CurrentControlSet\Service
 
 **19. Windows LAPS**
 
+> Põhjalikum LAPS-i juhend (krüpteerimine, lugejate rühm, ajalugu, DSRM, audit) on peatükis [24. Windows LAPS](24-windows-laps.md).
+
 Windows LAPS on Windows 11-sse ja Server 2022-sse sisse ehitatud (alates 2023. aasta aprilli uuendustest). Iga arvuti kohaliku administraatori parool on unikaalne, vahetub ise ja on salvestatud AD-sse, kust seda saavad lugeda ainult volitatud administraatorid.
 
 1. AD1-l (konto peab olema rühmas *Schema Admins*) laienda skeemi ja anna arvutitele õigus oma parooli kirjutada:
@@ -532,4 +534,4 @@ Esita üks dokument (PDF), milles on:
 
 ---
 
-[← Osa II allikad](22-osa-2-allikad.md) · [Sisukord](../README.md)
+[← Osa II allikad](22-osa-2-allikad.md) · [Sisukord](../README.md) · [24. Windows LAPS →](24-windows-laps.md)

@@ -49,6 +49,7 @@
 - [22. Lisa: isiklik võrguketas Z: ühes juhendis (DFS + kvoot)](peatykid/22-isiklik-vorguketas-z.md)
 - [Osa II allikad](peatykid/22-osa-2-allikad.md)
 - [23. Iseseisev labor: 20 olulisemat turvalisuse GPO-d](peatykid/23-turvalisuse-gpo-labor.md)
+- [24. Windows LAPS: seadistus ja samm-sammuline juhend](peatykid/24-windows-laps.md)
 
 ## Repo ülesehitus
 
