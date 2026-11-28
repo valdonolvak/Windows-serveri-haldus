@@ -371,8 +371,6 @@ Miks: kohaliku administraatori kontoga ei saa enam võrgu kaudu teise arvutisse 
 
 **21. Lisaseade: kohalike administraatorite rühma haldus (Group Policy Preferences)**
 
-> See seade lisandub 20 põhiseadele. Teeme selle eraldi GPO-ga `C_Kohalikud_Adminid`, et seda saaks vajadusel eraldi välja lülitada ja erandeid teha.
-
 **Probleem.** Aja jooksul satub tööjaamade kohalikku rühma **Administrators** kõiksugu liikmeid: kasutaja, kellele anti „ajutiselt“ õigused programmi paigaldamiseks, tarkvara paigaldaja lisatud rühm, unustatud kohalik konto. Iga selline liige tähendab, et:
 
 - kõik, mida kasutaja käivitab (ka pahavara e-kirja manusest), saab administraatori õigustega välja lülitada viirusetõrje, paigaldada teenuseid ja draivereid ning muuta süsteemifaile;

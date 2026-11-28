@@ -6,8 +6,6 @@
 
 > **NB!** Igas sammus on võimalusel kaks viisi: **A) GUI** ja **B) PowerShell**. Piisab ühest. Skeemi laiendamine ja AD-õigused tehakse ainult PowerShelliga (GUI-d selleks pole).
 
-> Kui tegid peatüki 23 laboris juba seade 19 (LAPS), on sul põhiseadistus olemas. See peatükk lisab krüpteerimise, lugejate rühma, paroolide ajaloo, kasutusjärgse vahetuse, DSRM-i ja auditi.
-
 > LAPS kaitseb sisseehitatud administraatori **parooli**. Seda, **kes üldse** on arvutis administraator, saab keskselt piirata peatüki 23 lisaseadega 21 ([kohalike administraatorite rühma haldus](23-turvalisuse-gpo-labor.md)). Need kaks täiendavad teineteist.
 
 **Toimimisloogika ühe pildiga**
@@ -40,8 +38,6 @@ Põhimõte lühidalt: **iga arvuti on oma parooli peremees, AD on seif ja rühm 
 | Iseõigus (*self permission*) | Õigus, millega arvuti kirjutab oma parooli oma AD-objekti. Antakse OU-le. |
 
 ### 24.2 Kuidas see töötab
-
-(Sama loogika tekstina; vt ka joonist peatüki alguses.)
 
 1. Rühmapoliitika (`C_LAPS`) ütleb arvutile, et parooli haldab LAPS ja see varundatakse AD-sse.
 2. Arvuti (*SYSTEM*) genereerib uue juhusliku parooli, kirjutab selle **krüpteeritult oma AD-objekti** ja alles siis muudab kohaliku konto parooli.
