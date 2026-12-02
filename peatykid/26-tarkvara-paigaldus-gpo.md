@@ -9,7 +9,7 @@
 - loob ADMX-mallide keskhoidla ja lisab sinna tootja mallid;
 - seadistab brauseri poliitikad GPO-ga ja kontrollib tulemust (`chrome://policy`, `edge://policy`, register).
 
-**Aeg:** labor 26A umbes 3 akadeemilist tundi, labor 26B umbes 2 akadeemilist tundi. **Masinad:** AD1 (failid, GPMC), WIN11-01, WIN11-02. **Eeldused:** AD1-l on andmeketas `F:` (peatükk 3.6), WIN11-01 ja WIN11-02 asuvad OU-s `Labor → Arvutid` (kui tõstsid peatükis 25 WIN11-02 OU-sse `Serverid`, tõsta see tagasi), haldusarvutil on internet failide allalaadimiseks.
+**Aeg:** labor 26A umbes 3 akadeemilist tundi, labor 26B umbes 2 akadeemilist tundi. **Masinad:** AD1 (failid, GPMC), WIN11-01, WIN11-02. **Eeldused:** testkasutajad (nt `liis.lepp`) asuvad OU-s `Labor → Kasutajad`; AD1-l on andmeketas `F:` (peatükk 3.6), WIN11-01 ja WIN11-02 asuvad OU-s `Labor → Arvutid` (kui tõstsid peatükis 25 WIN11-02 OU-sse `Serverid`, tõsta see tagasi), haldusarvutil on internet failide allalaadimiseks.
 
 > **NB!** Kus võimalik, on juures **A) GUI** ja **B) PowerShell**. Piisab ühest. Tarkvara paigalduse paketi lisamine (*Software installation*) tehakse ainult GUI-s, sest PowerShellis selleks käsku pole.
 
@@ -19,7 +19,7 @@
 
 1. Arvuti käivitub, ootab võrku (`C_Oota_Vorku`) ja loeb oma OU-le lingitud GPO-d.
 2. Kui GPO-s on *Software installation* pakett, paigaldab arvuti (konto *SYSTEM*) MSI-paketi jagatud kaustast `\\AD1\Tarkvara` **enne kasutaja sisselogimist**. Arvutipõhine paigaldus toimub ainult käivitumisel – mitte `gpupdate`-iga töö käigus.
-3. Administrative Templates seaded (ADMX) kirjutatakse registrisse kausta `HKLM\SOFTWARE\Policies\...`.
+3. Administrative Templates seaded (ADMX) kirjutatakse registrisse: arvuti seaded kausta `HKLM\SOFTWARE\Policies\...`, kasutaja seaded sisselogimisel kausta `HKCU\Software\Policies\...`. Selles laboris on tarkvara paigaldus arvuti-GPO-des (`C_`, OU `Arvutid`) ja brauserite seaded kasutaja-GPO-des (`U_`, OU `Kasutajad`).
 4. Brauser loeb need registrist käivitumisel ja iga natukese aja järel; tulemust näeb lehel `chrome://policy` või `edge://policy`.
 
 Need on kaks eri tööriista: **Software installation paigaldab programmi**, **ADMX-mall seadistab programmi**. Microsoft Edge on Windows 11-s juba olemas, seega tema jaoks on vaja ainult malle.
@@ -138,48 +138,106 @@ Ilma selleta käivitub Windows 11 kiiresti enne, kui võrk on valmis, ja tarkvar
 1. Loo samamoodi GPO `C_Tarkvara_Chrome`, lingi OU-le `Labor → Arvutid`.
 2. *Software installation → New → Package...* → `\\AD1\Tarkvara\GoogleChromeStandaloneEnterprise64.msi` → **Assigned** → OK.
 3. Paketi omadused → **Deployment** → märgi **Uninstall this application when it falls out of the scope of management**.
-4. WIN11-01 ja WIN11-02: `gpupdate /force` → **Y** (taaskäivitus).
+4. **Uuenduste poliitika** (ainult arvutile, sest Google Update on arvutiteenus): samas GPO-s *Computer Configuration → Policies → Administrative Templates → Google → Google Update → Applications → Google Chrome* → **Update policy override** = *Enabled*, *Automatic silent updates only*.
+5. **Esimese käivituse eelistused** (fail `initial_preferences`, vt ülesanne 6, samm 4) lisatakse samuti siia GPO-sse, sest fail kopeeritakse Chrome'i programmikausta.
+6. WIN11-01 ja WIN11-02: `gpupdate /force` → **Y** (taaskäivitus).
 
 **Kontroll:** Chrome on Start-menüüs mõlemas arvutis; `chrome://settings/help` näitab versiooni.
 
-> **Chrome'i uuendamine.** Chrome uuendab end ise teenusega Google Update – uut MSI-faili ei pea GPO-sse iga kord lisama. Uuenduste käitumist juhitakse mallist `GoogleUpdate.admx` (ülesanne 6). MSI-paketti GPO-s uuendatakse ainult siis, kui on vaja muuta uute arvutite algversiooni.
+> **Chrome'i uuendamine.** Chrome uuendab end ise teenusega Google Update – uut MSI-faili ei pea GPO-sse iga kord lisama. MSI-paketti GPO-s uuendatakse ainult siis, kui on vaja muuta uute arvutite algversiooni.
 
-#### Ülesanne 6. Chrome'i seaded ADMX-malliga
+#### Ülesanne 6. Chrome'i seaded kasutajatele (User Configuration)
 
-1. Loo GPO `C_Chrome_Seaded`, lingi OU-le `Labor → Arvutid` → **Edit**.
-2. *Computer Configuration → Policies → Administrative Templates → **Google → Google Chrome***. Kui seadet kaustast ei leia, ava sama malli kaust **All Settings** (või *Google Chrome* juurkaust) ja sorteeri nime järgi.
+Brauseri seaded määratakse **kasutajatele**: GPO lingitakse kasutajate OU-le ja seaded kehtivad kasutajal igas arvutis, kuhu ta sisse logib. Chrome loeb poliitikaid kahest kohast:
 
-| Seade GPO redaktoris | Väärtus | Poliitika nimi (`chrome://policy`) |
+| GPO pool | Register | `chrome://policy` veerg *Applies to* |
 | --- | --- | --- |
-| *Startup, Home page and New Tab page* → **Configure the home page URL** | Enabled: `https://veeb.perenimi.local` | `HomepageLocation` |
-| *Startup, Home page and New Tab page* → **Use New Tab Page as homepage** | Disabled | `HomepageIsNewTabPage` |
-| **Show Home button on toolbar** | Enabled | `ShowHomeButton` |
-| *Startup, Home page and New Tab page* → **Action on startup** | Enabled: *Open a list of URLs* | `RestoreOnStartup` = 4 |
-| *Startup, Home page and New Tab page* → **URLs to open on startup** | Enabled → *Show...* → `https://veeb.perenimi.local` | `RestoreOnStartupURLs` |
-| *Password manager* → **Enable saving passwords to the password manager** | Disabled | `PasswordManagerEnabled` = false |
-| **Browser sign in settings** | Enabled: *Disable browser sign-in* | `BrowserSignin` = 0 |
-| *Extensions* → **Configure extension installation blocklist** | Enabled → *Show...* → `*` | `ExtensionInstallBlocklist` |
-| **Google → Google Update → Applications → Google Chrome** → **Update policy override** | Enabled: *Automatic silent updates only* | (Google Update, mitte `chrome://policy`) |
+| *User Configuration* | `HKCU\Software\Policies\Google\Chrome` | *Current user* |
+| *Computer Configuration* | `HKLM\Software\Policies\Google\Chrome` | *Machine* |
 
-`https://veeb.perenimi.local` on peatükkide 17–18 veebisait. Kui seda pole, kasuta mõnda muud aadressi.
+Kui sama seade on määratud mõlemas, **võidab arvuti poliitika**. Seepärast ära sea brauseri seadeid korraga arvuti- ja kasutaja-GPO-s.
 
-Laiendite keelunimekiri `*` keelab kõik laiendid. Lubatud laiendid lisatakse eraldi seadega *Configure extension installation allow list* (laiendi ID järgi).
+**Nõutud tulemus:** Chrome avab kohe lehe `https://hkhk.edu.ee`, otsingumootor on Google, sisselogimist, sünkroonimist, vaikebrauseri küsimist ega tervitusekraane ei kuvata.
 
-***Variant B: PowerShell***
+1. GPMC → paremklikk OU `Labor → Kasutajad` → **Create a GPO in this domain, and Link it here...** → `U_Chrome_Seaded` → **Edit**.
+2. *User Configuration → Policies → Administrative Templates → **Google → Google Chrome***. Kui seadet kaustast ei leia, ava kaust **All Settings** ja sorteeri nime järgi.
+
+   | Kaust → seade | Väärtus | Poliitika nimi (`chrome://policy`) |
+   | --- | --- | --- |
+   | *Startup, Home page and New Tab page* → **Configure the home page URL** | Enabled: `https://hkhk.edu.ee` | `HomepageLocation` |
+   | *Startup, Home page and New Tab page* → **Use New Tab Page as homepage** | Disabled | `HomepageIsNewTabPage` |
+   | *Startup, Home page and New Tab page* → **Action on startup** | Enabled: *Open a list of URLs* | `RestoreOnStartup` = 4 |
+   | *Startup, Home page and New Tab page* → **URLs to open on startup** | Enabled → *Show...* → `https://hkhk.edu.ee` | `RestoreOnStartupURLs` |
+   | **Show Home button on toolbar** | Enabled | `ShowHomeButton` |
+   | *Default search provider* → **Enable the default search provider** | Enabled | `DefaultSearchProviderEnabled` |
+   | *Default search provider* → **Default search provider name** | Enabled: `Google` | `DefaultSearchProviderName` |
+   | *Default search provider* → **Default search provider search URL** | Enabled: `https://www.google.com/search?q={searchTerms}` | `DefaultSearchProviderSearchURL` |
+   | **Browser sign in settings** | Enabled: *Disable browser sign-in* | `BrowserSignin` = 0 |
+   | **Disable synchronization of data with Google** | Enabled | `SyncDisabled` |
+   | **Set Chrome as Default Browser** | Disabled | `DefaultBrowserSettingEnabled` = false |
+   | *Privacy Sandbox* → **Choose whether the Privacy Sandbox prompt can be shown to your users** | Disabled | `PrivacySandboxPromptEnabled` = false |
+   | *Password manager* → **Enable saving passwords to the password manager** | Disabled | `PasswordManagerEnabled` = false |
+   | *Extensions* → **Configure extension installation blocklist** | Enabled → *Show...* → `*` | `ExtensionInstallBlocklist` |
+
+   Mida need seaded esimesel avamisel teevad:
+   - *Action on startup* + *URLs to open on startup* – iga käivitus, ka esimene, avab `https://hkhk.edu.ee`.
+   - *Default search provider* – otsing aadressiribalt läheb Google'isse. Kui otsingumootor on poliitikaga määratud, ei kuvata ka otsingumootori valikuekraani.
+   - *Browser sign in settings* ja *Disable synchronization* – Chrome ei paku sisselogimist ega sünkroonimist.
+   - *Set Chrome as Default Browser* = Disabled – kaob riba „Make Chrome your default browser“.
+   - *Privacy Sandbox prompt* = Disabled – kaob reklaamiprivaatsuse teateaken.
+
+   Laiendite keelunimekiri `*` keelab kõik laiendid. Lubatud laiendid lisatakse seadega *Configure extension installation allow list* (laiendi ID järgi).
+
+3. Sulge redaktor.
+4. **Esimese käivituse tervitusekraan.** Osa esmakäivituse ekraane (*Welcome to Chrome*, profiili loomine) ei ole poliitikaga juhitavad. Need lülitatakse välja failiga `initial_preferences` Chrome'i programmikaustas:
+   - Loo AD1-l kaust `F:\Tarkvara\Chrome` ja sinna fail `initial_preferences` (ilma laiendita, kodeering UTF-8):
+
+     ```json
+     {
+       "homepage": "https://hkhk.edu.ee",
+       "homepage_is_newtabpage": false,
+       "browser": { "show_home_button": true, "check_default_browser": false },
+       "sync_promo": { "show_on_first_run_allowed": false },
+       "distribution": {
+         "skip_first_run_ui": true,
+         "show_welcome_page": false,
+         "suppress_first_run_default_browser_prompt": true,
+         "import_bookmarks": false,
+         "import_history": false,
+         "import_search_engine": false,
+         "make_chrome_default": false,
+         "make_chrome_default_for_user": false
+       },
+       "first_run_tabs": [ "https://hkhk.edu.ee" ]
+     }
+     ```
+
+   - GPO `C_Tarkvara_Chrome` → **Edit** → *Computer Configuration → Preferences → Windows Settings → **Files*** → *New → File*: *Action* **Update**, *Source file* `\\AD1\Tarkvara\Chrome\initial_preferences`, *Destination file* `C:\Program Files\Google\Chrome\Application\initial_preferences` → OK.
+
+   Fail mõjub ainult **esimesel** käivitusel ehk kasutajale, kellel pole veel Chrome'i profiili. Testi uue kasutajaga või kustuta enne testi kasutaja profiil `%LOCALAPPDATA%\Google\Chrome\User Data`. Faili näidis on olemas ka Chrome Enterprise Bundle'i kaustas `Configuration`.
+
+***Variant B: PowerShell (seaded)***
 
 ```powershell
-$g = "C_Chrome_Seaded"; $k = "HKLM\Software\Policies\Google\Chrome"; $url = "https://veeb.perenimi.local"
-New-GPO -Name $g | New-GPLink -Target "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
-Set-GPRegistryValue -Name $g -Key $k -ValueName HomepageLocation       -Type String -Value $url
-Set-GPRegistryValue -Name $g -Key $k -ValueName HomepageIsNewTabPage   -Type DWord  -Value 0
-Set-GPRegistryValue -Name $g -Key $k -ValueName ShowHomeButton         -Type DWord  -Value 1
-Set-GPRegistryValue -Name $g -Key $k -ValueName RestoreOnStartup       -Type DWord  -Value 4
-Set-GPRegistryValue -Name $g -Key "$k\RestoreOnStartupURLs"      -ValueName 1 -Type String -Value $url
-Set-GPRegistryValue -Name $g -Key $k -ValueName PasswordManagerEnabled -Type DWord  -Value 0
-Set-GPRegistryValue -Name $g -Key $k -ValueName BrowserSignin          -Type DWord  -Value 0
+$g = "U_Chrome_Seaded"; $k = "HKCU\Software\Policies\Google\Chrome"; $url = "https://hkhk.edu.ee"
+New-GPO -Name $g | New-GPLink -Target "OU=Kasutajad,OU=Labor,DC=perenimi,DC=local"
+Set-GPRegistryValue -Name $g -Key $k -ValueName HomepageLocation             -Type String -Value $url
+Set-GPRegistryValue -Name $g -Key $k -ValueName HomepageIsNewTabPage         -Type DWord  -Value 0
+Set-GPRegistryValue -Name $g -Key $k -ValueName RestoreOnStartup             -Type DWord  -Value 4
+Set-GPRegistryValue -Name $g -Key "$k\RestoreOnStartupURLs" -ValueName 1      -Type String -Value $url
+Set-GPRegistryValue -Name $g -Key $k -ValueName ShowHomeButton               -Type DWord  -Value 1
+Set-GPRegistryValue -Name $g -Key $k -ValueName DefaultSearchProviderEnabled -Type DWord  -Value 1
+Set-GPRegistryValue -Name $g -Key $k -ValueName DefaultSearchProviderName    -Type String -Value "Google"
+Set-GPRegistryValue -Name $g -Key $k -ValueName DefaultSearchProviderSearchURL -Type String -Value "https://www.google.com/search?q={searchTerms}"
+Set-GPRegistryValue -Name $g -Key $k -ValueName BrowserSignin                -Type DWord  -Value 0
+Set-GPRegistryValue -Name $g -Key $k -ValueName SyncDisabled                 -Type DWord  -Value 1
+Set-GPRegistryValue -Name $g -Key $k -ValueName DefaultBrowserSettingEnabled -Type DWord  -Value 0
+Set-GPRegistryValue -Name $g -Key $k -ValueName PrivacySandboxPromptEnabled  -Type DWord  -Value 0
+Set-GPRegistryValue -Name $g -Key $k -ValueName PasswordManagerEnabled       -Type DWord  -Value 0
 Set-GPRegistryValue -Name $g -Key "$k\ExtensionInstallBlocklist" -ValueName 1 -Type String -Value "*"
-# Google Update: Chrome'i rakenduse ID; 3 = ainult automaatsed vaiksed uuendused
-Set-GPRegistryValue -Name $g -Key "HKLM\Software\Policies\Google\Update" `
+
+# Uuenduste poliitika arvuti-GPO-sse: Chrome'i rakenduse ID; 3 = ainult automaatsed vaiksed uuendused
+Set-GPRegistryValue -Name C_Tarkvara_Chrome -Key "HKLM\Software\Policies\Google\Update" `
   -ValueName "Update{8A69D345-D564-463C-AFF1-A69D9E530F96}" -Type DWord -Value 3
 ```
 
@@ -187,16 +245,19 @@ Loendiga seaded (*URLs to open on startup*, *blocklist*) on registris alamvõtme
 
 #### Ülesanne 7. Kontroll kliendis
 
-1. WIN11-01: `gpupdate /force`, ava Chrome → `chrome://policy` → **Reload policies**. Kõik seaded on olekus **OK**, *Source* = *Platform*, *Level* = *Mandatory*.
+1. WIN11-01: logi sisse kasutajana OU-st `Labor → Kasutajad` (nt `liis.lepp`), kellel pole veel Chrome'i profiili. `gpupdate /force`, ava Chrome.
+2. Chrome avaneb kohe lehega `https://hkhk.edu.ee` – tervitusekraani, sisselogimise pakkumist ega vaikebrauseri küsimust ei ole.
+3. `chrome://policy` → **Reload policies**. Kõik seaded on olekus **OK**, *Source* = *Platform*, *Applies to* = *Current user*, *Level* = *Mandatory*.
 
-   ![Skeem · chrome://policy rakendunud poliitikatega](joonised/26-skeem-chrome-policy.png)
+   ![Skeem · chrome://policy: kasutaja poliitikad](joonised/26-skeem-chrome-policy.png)
 
-2. Testid:
-   - Chrome avaneb lehega `https://veeb.perenimi.local`, tööriistaribal on kodunupp.
-   - *Settings → Autofill and passwords → Google Password Manager*: paroolide salvestamine on hall ja märgitud *managed by your organization*.
-   - Chrome Web Store'is laiendi lisamine annab teate, et administraator on selle blokeerinud.
-   - *Settings → You and Google*: sisselogimine pole võimalik.
-3. Registris: `reg query HKLM\SOFTWARE\Policies\Google\Chrome /s`.
+4. Testid:
+   - aadressiribale kirjutatud otsing avab Google'i tulemused; *Settings → Search engine* on hall ja märgitud *managed by your organization*;
+   - tööriistaribal on kodunupp, see viib lehele `https://hkhk.edu.ee`;
+   - *Settings → You and Google*: sisselogimine ja sünkroonimine pole võimalik;
+   - paroolide salvestamine on keelatud; Chrome Web Store'is laiendi lisamine annab teate, et administraator on selle blokeerinud.
+5. Registris (kasutaja seansis, mitte administraatorina): `reg query HKCU\Software\Policies\Google\Chrome /s`.
+6. Logi sisse AD1-le domeeni administraatorina: konto ei asu OU-s `Kasutajad`, seega seadeid ei rakendu – see näitab, et GPO on seotud kasutajaga, mitte arvutiga.
 
 #### Ülesanne 8. Paigaldus ainult valitud arvutitele (turvafilter) ja eemaldamine
 
@@ -227,10 +288,19 @@ foreach ($n in '7-Zip', 'Google Chrome') {
   $p = $prog | Where-Object DisplayName -like "$n*" | Select-Object -First 1
   "{0,-15} {1}" -f $n, $(if ($p) { "OK  $($p.DisplayVersion)" } else { 'PUUDUB' })
 }
-$c = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome' -ErrorAction SilentlyContinue
-"{0,-15} {1}" -f 'Kodulehekülg', $(if ($c.HomepageLocation) { $c.HomepageLocation } else { 'PUUDUB' })
-"{0,-15} {1}" -f 'Paroolihaldur', $(if ($c.PasswordManagerEnabled -eq 0) { 'OK keelatud' } else { 'VIGA' })
-gpresult /r /scope computer | Select-String 'C_Tarkvara|C_Chrome|C_Oota'
+gpresult /r /scope computer | Select-String 'C_Tarkvara|C_Oota'
+Test-Path 'C:\Program Files\Google\Chrome\Application\initial_preferences'
+```
+
+Kasutaja seaded kontrolli **tavakasutaja** seansis (ilma administraatoriõigusteta), sest `HKCU` on sisseloginud kasutaja register:
+
+```powershell
+$c = Get-ItemProperty 'HKCU:\Software\Policies\Google\Chrome' -ErrorAction SilentlyContinue
+"{0,-16} {1}" -f 'Kodulehekülg', $(if ($c.HomepageLocation -eq 'https://hkhk.edu.ee') { 'OK' } else { 'VIGA' })
+"{0,-16} {1}" -f 'Otsingumootor',  $(if ($c.DefaultSearchProviderName -eq 'Google') { 'OK' } else { 'VIGA' })
+"{0,-16} {1}" -f 'Sisselogimine',  $(if ($c.BrowserSignin -eq 0) { 'OK keelatud' } else { 'VIGA' })
+"{0,-16} {1}" -f 'Paroolihaldur',  $(if ($c.PasswordManagerEnabled -eq 0) { 'OK keelatud' } else { 'VIGA' })
+gpresult /r /scope user | Select-String 'U_Chrome'
 ```
 
 #### Tõrkeotsing
@@ -241,7 +311,9 @@ gpresult /r /scope computer | Select-String 'C_Tarkvara|C_Chrome|C_Oota'
 | *Application* logis viga, *Application Management Group Policy*: *the installation source for this product is not available* | Paketi tee on kohalik (`F:\...`) või arvutikontol pole jagamisele lugemisõigust. Kasuta UNC-teed, kontrolli jagamis- ja NTFS-õigusi. |
 | GPO redaktoris pole kausta **Google** | ADMX/ADML pole keskhoidlas või puudub `google.admx`. Kontrolli, et `en-US\*.adml` oleks olemas. |
 | GPO redaktor annab ADMX-i laadimisel vea | Keskhoidlas on erinevate versioonide failid või puudub ADML. Kopeeri sama bundle'i kõik kolm ADMX- ja ADML-faili korraga. |
-| `chrome://policy` on tühi | `gpupdate /force` ja *Reload policies*. Kontrolli `reg query HKLM\SOFTWARE\Policies\Google\Chrome`. Kui register on tühi, ei rakendunud GPO (`gpresult /h`). |
+| `chrome://policy` on tühi | `gpupdate /force` ja *Reload policies*. Kontrolli kasutaja seansis `reg query HKCU\Software\Policies\Google\Chrome`. Kui register on tühi, ei rakendunud GPO: kas kasutaja on OU-s `Kasutajad`? (`gpresult /r /scope user`) |
+| Seade on `chrome://policy` lehel, kuid olek *Ignored* või väärtus teine | Sama seade on määratud ka arvuti-GPO-s (`HKLM`) – arvuti poliitika võidab. Eemalda seade ühest kohast. |
+| Esimesel avamisel kuvatakse ikka tervitusekraan | Kasutajal oli Chrome'i profiil juba olemas või `initial_preferences` puudub programmikaustas. Kontrolli faili olemasolu ja testi uue kasutajaga. |
 | Poliitika olek *Error* | Vale väärtuse tüüp, nt URL-i loend sisestatud ühe tekstina. Loendi seadetes (*Show...*) iga URL eraldi reale. |
 | Turvafiltriga GPO ei rakendu kellelegi | *Delegation* vahekaardil puudub *Authenticated Users – Read* või arvutit pole pärast rühma lisamist taaskäivitatud. |
 
@@ -252,7 +324,7 @@ gpresult /r /scope computer | Select-String 'C_Tarkvara|C_Chrome|C_Oota'
 | Jagatud kaust ja õigused (UNC, arvutikontod saavad lugeda) | 10 |
 | Keskhoidla ja Chrome'i mallid (GPMC kuvatõmmis: *retrieved from the central store* + kaust Google) | 15 |
 | 7-Zip ja Chrome paigaldatud GPO-ga (kontrollskripti väljund mõlemast kliendist) | 25 |
-| `C_Chrome_Seaded`: `chrome://policy` kuvatõmmis, kõik olekus OK | 25 |
+| `U_Chrome_Seaded`: Chrome avaneb lehega hkhk.edu.ee ilma esmakäivituse ekraanideta, otsing Google; `chrome://policy` kuvatõmmis (*Current user*, OK) | 25 |
 | Turvafilter ja eemaldamine WIN11-02-st (`gpresult` + kuvatõmmis) | 15 |
 | Kontrollküsimused | 10 |
 
@@ -266,21 +338,25 @@ gpresult /r /scope computer | Select-String 'C_Tarkvara|C_Chrome|C_Oota'
 
 1. **Mallid.** Laadi alla Microsoft Edge'i poliitikamallid (26.2), paki CAB ja selles olev ZIP lahti. Kopeeri kaustast `windows\admx` failid `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` keskhoidlasse ja vastavad `en-US\*.adml` failid keskhoidla kausta `en-US`.
    **Kontroll:** GPO redaktoris on *Administrative Templates* all kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)**, **Microsoft Edge Update** ja **Microsoft Edge WebView2**.
-2. **GPO.** Loo `C_Edge_Seaded`, lingi OU-le `Labor → Arvutid`, ja määra **kohustuslikud** seaded (*Microsoft Edge* kaust):
+2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Labor → Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
 
    | Seade | Väärtus | Poliitika nimi |
    | --- | --- | --- |
-   | Configure the home page URL | `https://veeb.perenimi.local` | `HomepageLocation` |
+   | Configure the home page URL | `https://hkhk.edu.ee` | `HomepageLocation` |
    | Show Home button on toolbar | Enabled | `ShowHomeButton` |
    | Action to take on startup | Open a list of URLs | `RestoreOnStartup` = 4 |
-   | Sites to open when the browser starts | `https://veeb.perenimi.local` | `RestoreOnStartupURLs` |
+   | Sites to open when the browser starts | `https://hkhk.edu.ee` | `RestoreOnStartupURLs` |
+   | *Default search provider* → Enable the default search provider / Default search provider name / Default search provider search URL | Enabled / `Google` / `https://www.google.com/search?q={searchTerms}` | `DefaultSearchProviderEnabled`, `DefaultSearchProviderName`, `DefaultSearchProviderSearchURL` |
+   | Browser sign-in settings | Disable browser sign-in | `BrowserSignin` = 0 |
+   | Disable synchronization of data using Microsoft sync services | Enabled | `SyncDisabled` |
    | Hide the First-run experience and splash screen | Enabled | `HideFirstRunExperience` |
    | Enable saving passwords to the password manager | Disabled | `PasswordManagerEnabled` |
    | *SmartScreen settings* → Configure Microsoft Defender SmartScreen | Enabled | `SmartScreenEnabled` |
    | *SmartScreen settings* → Prevent bypassing Microsoft Defender SmartScreen prompts for sites | Enabled | `PreventSmartScreenPromptOverride` |
    | Configure InPrivate mode availability | InPrivate mode disabled | `InPrivateModeAvailability` = 1 |
    | *Extensions* → Control which extensions cannot be installed | `*` | `ExtensionInstallBlocklist` |
-   | *Microsoft Edge Update → Applications → Microsoft Edge* → Update policy override | Always allow updates (recommended) | (Edge Update) |
+
+   Uuenduste poliitika on arvutiseade: loo arvuti-GPO `C_Edge_Update` (OU `Arvutid`) → *Computer Configuration → … → Microsoft Edge Update → Applications → Microsoft Edge* → **Update policy override** = *Always allow updates (recommended)*.
 
 3. **Soovituslik seade.** Kaustas *Microsoft Edge – Default Settings (users can override)* määra **Set download directory** = `C:\Allalaadimised` (või muu kaust). Näita, et kasutaja saab seda Edge'i seadetes muuta, kuid kohustuslikku kodulehte mitte.
 4. **Kontroll WIN11-01-s:**
@@ -288,16 +364,17 @@ gpresult /r /scope computer | Select-String 'C_Tarkvara|C_Chrome|C_Oota'
    - Ctrl+Shift+N ei ava InPrivate-akent.
    - SmartScreeni testleht `https://demo.smartscreen.msft.net/` → hoiatust ei saa mööda minna (*Continue to the unsafe site* puudub).
    - Laiendi lisamine Edge Add-ons lehelt on keelatud.
-   - `reg query HKLM\SOFTWARE\Policies\Microsoft\Edge /s`.
+   - Edge avaneb esimesel käivitusel kohe lehega `https://hkhk.edu.ee`, ilma tervitusekraanita; otsing aadressiribalt läheb Google'isse.
+   - kasutaja seansis `reg query HKCU\Software\Policies\Microsoft\Edge /s`.
 5. **Võrdlus.** Pane kõrvuti `chrome://policy` ja `edge://policy`. Millised poliitikanimed on samad? Miks? (Vihje: mõlemad brauserid on ehitatud Chromiumi baasil.)
-6. **Lisaülesanne (valikuline): Microsofti turvabaasjoon.** Laadi alla *Microsoft Security Compliance Toolkit* paketist Edge'i baasjoon (*Microsoft Edge v… Security Baseline*). Loo tühi GPO `C_Edge_Baasjoon`, paremklikk → **Import Settings...** → vali baasjooni kaust `GPOs`. Võrdle GPMC *Settings* aruandes, millised seaded baasjoon määrab ja kas mõni läheb vastuollu `C_Edge_Seaded`-iga. Kumb võidab ja miks (*Link Order*)?
+6. **Lisaülesanne (valikuline): Microsofti turvabaasjoon.** Laadi alla *Microsoft Security Compliance Toolkit* paketist Edge'i baasjoon (*Microsoft Edge v… Security Baseline*). Loo tühi GPO `C_Edge_Baasjoon`, paremklikk → **Import Settings...** → vali baasjooni kaust `GPOs`. Võrdle GPMC *Settings* aruandes, millised seaded baasjoon määrab ja kas mõni läheb vastuollu `U_Edge_Seaded`-iga. Baasjoon on arvutipoliitika – kumb võidab, kui sama seade on mõlemas, ja miks?
 
 **Esitamine (labor 26B):** GPMC kuvatõmmis Edge'i kaustadest redaktoris, `edge://policy` kuvatõmmis, testide kuvatõmmised (InPrivate, SmartScreen, laiend), vastus ülesandele 5.
 
 | Kriteerium | Punktid |
 | --- | --- |
 | Mallid keskhoidlas, kõik neli Edge'i kausta nähtavad | 20 |
-| `C_Edge_Seaded`: kõik kohustuslikud seaded olekus OK | 40 |
+| `U_Edge_Seaded`: kõik kohustuslikud seaded olekus OK, kodulehekülg ja otsing õiged | 40 |
 | Soovitusliku seade erinevus kohustuslikust näidatud | 15 |
 | Testid (InPrivate, SmartScreen, laiend) tõendatud | 15 |
 | Võrdlus Chrome'iga | 10 |
@@ -311,14 +388,15 @@ gpresult /r /scope computer | Select-String 'C_Tarkvara|C_Chrome|C_Oota'
 3. Miks ei paigaldu arvutipõhine tarkvara `gpupdate /force`-iga ilma taaskäivituseta?
 4. Mis vahe on *Software installation*-il ja *Administrative Templates*-il? Too näide mõlema kohta.
 5. Mis on keskhoidla ja mis juhtub, kui seda pole?
-6. Mis vahe on kohustuslikul ja soovituslikul brauseri poliitikal? Kuidas need `edge://policy` lehel erinevad?
-7. Miks ei lisata Chrome'i iga uut versiooni GPO-sse uue MSI-paketina? Kuidas Chrome'i uuendusi siis juhitakse?
-8. Mis juhtub programmiga, kui arvuti eemaldatakse GPO turvafiltrist? Millest see sõltub?
+6. Miks on brauseri seaded kasutaja-GPO-s, aga Chrome'i paigaldus ja uuenduste poliitika arvuti-GPO-s? Mis juhtub, kui sama seade on mõlemas?
+7. Mis vahe on kohustuslikul ja soovituslikul brauseri poliitikal? Kuidas need `edge://policy` lehel erinevad?
+8. Miks ei lisata Chrome'i iga uut versiooni GPO-sse uue MSI-paketina? Kuidas Chrome'i uuendusi siis juhitakse?
+9. Mis juhtub programmiga, kui arvuti eemaldatakse GPO turvafiltrist? Millest see sõltub?
 
 ### Allikad
 
 - 7-Zip: Download (`https://www.7-zip.org/download.html`) – MSI-paigaldaja x64.
-- Google: *Download Chrome Enterprise Bundle* ja *Set Chrome browser policies on managed PCs* (Chrome Enterprise ja Education Help).
+- Google: *Download Chrome Enterprise Bundle*, *Set Chrome browser policies on managed PCs* ja *Use initial preferences for Chrome browser* (Chrome Enterprise ja Education Help).
 - Google: *Chrome Enterprise policy list* (`https://chromeenterprise.google/policies/`).
 - Microsoft Learn: *Configure Microsoft Edge policy settings on Windows devices* ja *Microsoft Edge – Policies*, *Microsoft Edge – Update policies*.
 - Microsoft Learn: *Use Group Policy to remotely install software* ja *Create and manage the Central Store for Group Policy Administrative Templates in Windows*.
