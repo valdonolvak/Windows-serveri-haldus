@@ -99,6 +99,83 @@ Get-GPOReport -Name "U_Piirangud" -ReportType Html -Path C:\aruanne.html
 5. **Mudeldamine ette:** GPMC → *Group Policy Modeling* (mis juhtuks) ja *Group Policy Results* (mis juhtus).
 6. **Logid:** Event Viewer → *Applications and Services Logs → Microsoft → Windows → GroupPolicy → Operational*.
 
+### 7.7 Lisaharjutused
+
+Harjutused eeldavad, et labor 6 (peatükk 11) on tehtud: olemas on GPO-d `U_Piirangud` ja `U_Taust` ning kasutajad `kati.karu` (IT) ja `liis.lepp` (Müük). Iga harjutuse lõpus on kontroll – tee sellest kuvatõmmis.
+
+#### Harjutus 1. Block Inheritance ja Enforced
+
+1. Loo OU `Labor → Kasutajad → Praktikandid` ja loo sinna kasutaja `pille.praktikant`.
+2. Paremklikk OU-l `Praktikandid` → **Block Inheritance**. OU ikoonile ilmub sinine hüüumärk.
+3. Logi WIN11-02-sse sisse kui `pille.praktikant`. Juhtpaneel avaneb, sest `U_Piirangud` on lingitud OU-le `Kasutajad` ja blokeeritud OU seda ei päri.
+4. GPMC-s paremklikk `U_Piirangud` lingil OU `Kasutajad` all → **Enforced**. Logi Pille välja ja uuesti sisse (`gpupdate /force` enne väljalogimist).
+
+**Kontroll:** GPMC → OU `Praktikandid` → vahekaart *Group Policy Inheritance* näitab `U_Piirangud` (*Enforced*), aga mitte `U_Taust`. Pillel on juhtpaneel keelatud, kuid taust on Windowsi oma. Lõpus eemalda *Enforced*.
+
+#### Harjutus 2. WMI-filter: ainult Windows 11
+
+1. GPMC → **WMI Filters** → paremklikk → **New...** → nimi `Ainult_Win11_kliendid` → *Add* → *Namespace* `root\CIMV2`, päring:
+
+   ```text
+   SELECT * FROM Win32_OperatingSystem WHERE Version LIKE "10.0.2%" AND ProductType = "1"
+   ```
+
+   `ProductType = 1` on tööjaam (2 = domeenikontroller, 3 = liikmesserver), versioon `10.0.22xxx` või `10.0.26xxx` on Windows 11.
+2. Loo GPO `C_Win11_Teade`: *Computer → Policies → Windows Settings → Security Settings → Local Policies → Security Options* → **Interactive logon: Message title for users attempting to log on** = `Labor`, **Message text...** = `Ainult õppetööks`.
+3. GPO vahekaart *Scope* → **WMI Filtering** → vali `Ainult_Win11_kliendid`. Lingi GPO domeenile (`perenimi.local`).
+4. Testimiseks katsu enne linkimist päringut kliendis: `Get-CimInstance -Query 'SELECT * FROM Win32_OperatingSystem WHERE Version LIKE "10.0.2%" AND ProductType = "1"'` tagastab rea, DC1-l mitte midagi.
+
+**Kontroll:** WIN11-01 sisselogimisel kuvatakse teade. DC1-l `gpresult /r /scope computer` → `C_Win11_Teade` on all *The following GPOs were not applied because they were filtered out*, põhjus **Denied (WMI Filter)**. Lõpus eemalda link domeenilt.
+
+#### Harjutus 3. Item-level targeting: draiv ainult ühele rühmale
+
+Eeldab laborit 7 (jagamine `\\core1\Osakonnad`).
+
+1. Ava GPO `U_Draivid` (peatükk 7.4) → *User → Preferences → Windows Settings → Drive Maps* → *New → Mapped Drive*.
+2. *Action* **Update**, *Location* `\\core1\Osakonnad\Raamatupidamine`, *Drive Letter* **R:**, *Label as* `Raamatupidamine`.
+3. Vahekaart **Common** → märgi **Item-level targeting** → *Targeting...* → *New Item* → **Security Group** → `PERENIMI\GG_Raamatupidamine`, *User in group* → OK. Märgi ka **Remove this item when it is no longer applied**.
+
+**Kontroll:** `mari.maasikas` (Raamatupidamine) näeb sisselogimisel ketast `R:`, `liis.lepp` ei näe. Eemalda Mari rühmast, logi ta välja ja sisse – ketas kaob. Pane Mari rühma tagasi.
+
+#### Harjutus 4. Loopback: klassiarvuti seaded
+
+Klassiarvutis peavad kõik kasutajad, ka IT, saama samad piirangud – olenemata sellest, mis OU-s nende konto asub.
+
+1. Loo OU `Labor → Arvutid → Klass` ja tõsta sinna WIN11-02. Taaskäivita WIN11-02.
+2. Loo GPO `C_Klass_Loopback` ja lingi OU-le `Klass`:
+   - *Computer → Policies → Administrative Templates → System → Group Policy* → **Configure user Group Policy loopback processing mode** = *Enabled*, *Mode*: **Replace**.
+   - *User → Policies → Administrative Templates → Start Menu and Taskbar* → **Remove Run menu from Start Menu** = *Enabled*.
+   - *User → Policies → Administrative Templates → Desktop* → **Hide and disable all items on the desktop** = *Enabled*.
+3. WIN11-02: `gpupdate /force` ja taaskäivitus.
+
+**Kontroll:** `kati.karu` logib WIN11-02-sse: töölaud on tühi, `U_Taust` ega `U_Piirangud` ei rakendu (*Replace* asendab kasutaja OU poliitikad arvuti OU omadega). WIN11-01-s on Kati seaded tavalised. `gpresult /r /scope user` WIN11-02-s näitab kasutaja GPO-de all `C_Klass_Loopback`. Proovi ka režiimi **Merge** – mis muutus? Lõpus tõsta WIN11-02 tagasi OU-sse `Arvutid`.
+
+#### Harjutus 5. Kustutatud GPO taastamine varukoopiast
+
+1. Veendu, et varukoopia on olemas (`C:\GPO-varukoopia`, labor 6 samm 10).
+2. GPMC → *Group Policy Objects* → paremklikk `U_Taust` → **Delete** → *Yes*. GPO ja kõik selle lingid kustutatakse.
+3. Paremklikk *Group Policy Objects* → **Manage Backups...** → kaust `C:\GPO-varukoopia` → vali `U_Taust` → **Restore** → *OK*.
+   PowerShellis: `Restore-GPO -Name U_Taust -Path C:\GPO-varukoopia`
+4. Vaata OU `Kasutajad` vahekaarti *Linked Group Policy Objects*: `U_Taust` **pole** seal. Taastamine taastab GPO sisu ja turvafiltri, kuid **mitte linke** – lingid on OU atribuut, mitte GPO osa. Lingi GPO uuesti.
+
+**Kontroll:** `Get-GPO U_Taust` näitab GPO-d sama GUID-iga nagu enne kustutamist; Liisi taust on taas õige.
+
+#### Harjutus 6. Group Policy Modeling ja Results
+
+1. GPMC → **Group Policy Modeling** → paremklikk → *Group Policy Modeling Wizard...* → *User information*: `liis.lepp`, *Computer information*: konteiner `Labor/Arvutid` → läbi viisardi → *Finish*.
+2. Vaata vahekaarti *Details* → *User Configuration → Group Policy Objects → Applied GPOs* ja *Denied GPOs*. Kirjuta üles, millised GPO-d **peaksid** Liisile rakenduma.
+3. **Group Policy Results** → paremklikk → *Group Policy Results Wizard...* → arvuti WIN11-02, kasutaja `liis.lepp` (Liis peab olema seal vähemalt korra sisse loginud).
+4. Võrdle tulemust modelleerimisega.
+
+**Kontroll:** kaks aruannet langevad kokku. Kui ei lange, leia põhjus (nt arvuti on teises OU-s, GPO pole veel rakendunud, turvafilter, WMI-filter).
+
+**Küsimused:**
+
+1. Mis vahe on *Block Inheritance*-il ja *Enforced*-il? Kumb võidab, kui mõlemad on kasutusel?
+2. Miks ei taasta `Restore-GPO` GPO linke?
+3. Millal kasutada loopback-režiimi *Replace* ja millal *Merge*?
+4. Mis vahe on WMI-filtril ja item-level targetingul? Kumb on kiirem ja miks?
+
 ---
 
 [← 6. DHCP](06-dhcp.md) · [Sisukord](../README.md) · [8. Failiteenused ja õigused →](08-failiteenused-ja-oigused.md)

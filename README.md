@@ -26,7 +26,7 @@
 - [4. Haldusvahendid](peatykid/04-haldusvahendid.md)
 - [5. Active Directory Domain Services ja DNS](peatykid/05-active-directory-ja-dns.md)
 - [6. DHCP](peatykid/06-dhcp.md)
-- [7. Rühmapoliitika (GPO)](peatykid/07-ruhmapoliitika-gpo.md)
+- [7. Rühmapoliitika (GPO)](peatykid/07-ruhmapoliitika-gpo.md) – koos lisaharjutustega (7.7)
 - [8. Failiteenused ja õigused](peatykid/08-failiteenused-ja-oigused.md)
 - [9. WDS ja võrgupaigaldus (PXE)](peatykid/09-wds-ja-vorgupaigaldus.md)
 - [10. Uuendused, monitooring, varundus ja turvalisus](peatykid/10-uuendused-monitooring-varundus-turvalisus.md)
@@ -51,6 +51,9 @@
 - [23. Iseseisev labor: 20 olulisemat turvalisuse GPO-d](peatykid/23-turvalisuse-gpo-labor.md)
 - [24. Windows LAPS: seadistus ja samm-sammuline juhend](peatykid/24-windows-laps.md)
 - [25. Administraatorikontode eraldamine: tööjaamade, serverite ja domeeni administraatorid](peatykid/25-administraatorite-tasemed.md)
+- [26. Tarkvara paigaldus GPO-ga: 7-Zip, Chrome Enterprise ja brauserite ADMX-mallid](peatykid/26-tarkvara-paigaldus-gpo.md)
+  - [Labor 26A. 7-Zip ja Chrome Enterprise GPO-ga](peatykid/26-tarkvara-paigaldus-gpo.md#labor-26a-7-zip-ja-chrome-enterprise-gpo-ga)
+  - [Labor 26B (iseseisev). Microsoft Edge ADMX-mallid ja seaded](peatykid/26-tarkvara-paigaldus-gpo.md#labor-26b-iseseisev-microsoft-edge-admx-mallid-ja-seaded)
 
 ## Repo ülesehitus
 

@@ -303,4 +303,4 @@ Remove-Item "$env:TEMP\ura.inf"
 
 ---
 
-[← 24. Windows LAPS](24-windows-laps.md) · [Sisukord](../README.md)
+[← 24. Windows LAPS](24-windows-laps.md) · [Sisukord](../README.md) · [26. Tarkvara paigaldus GPO-ga →](26-tarkvara-paigaldus-gpo.md)
