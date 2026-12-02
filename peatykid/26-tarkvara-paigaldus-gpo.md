@@ -75,26 +75,46 @@ New-SmbShare -Name Tarkvara -Path F:\Tarkvara -ReadAccess "Authenticated Users" 
 
 **Kontroll:** WIN11-01-s tavakasutajana `dir \\AD1\Tarkvara` näitab mõlemat MSI-faili; faili kustutamine annab vea *Access is denied*.
 
-#### Ülesanne 2. Keskhoidla ja Chrome'i mallid
+#### Ülesanne 2. Chrome'i mallid ja keskhoidla
 
-1. Kontrolli, kas keskhoidla on olemas: ava `\\perenimi.local\SYSVOL\perenimi.local\Policies`. Kui kausta `PolicyDefinitions` pole, kopeeri AD1-lt kogu kaust `C:\Windows\PolicyDefinitions` sinna (koos alamkaustaga `en-US`).
-2. Chrome'i bundle'ist kopeeri:
-   - `Configuration\admx\chrome.admx`, `google.admx`, `GoogleUpdate.admx` → `...\Policies\PolicyDefinitions\`
-   - `Configuration\admx\en-US\chrome.adml`, `google.adml`, `GoogleUpdate.adml` → `...\Policies\PolicyDefinitions\en-US\`
+Mallid lisatakse kahes etapis: kõigepealt AD1 kohalikku mallikausta `C:\Windows\PolicyDefinitions`, seejärel kopeeritakse kogu see kaust keskhoidlasse. Nii on Chrome'i mallid koos Windowsi omadega ühes kohas ja keskhoidla saab need kaasa.
 
-   `google.admx` loob ühise kausta **Google**, mille alla teised kaks mallid paigutuvad – ilma selleta annab redaktor vea.
+**Samm 1. Mallid AD1 kohalikku kausta.** Lahtipakitud Chrome'i bundle'i kaustast `Configuration\admx` kopeeri:
+
+| Mida | Kuhu |
+| --- | --- |
+| `chrome.admx`, `google.admx`, `GoogleUpdate.admx` | `C:\Windows\PolicyDefinitions\` |
+| kaustast `en-US`: `chrome.adml`, `google.adml`, `GoogleUpdate.adml` | `C:\Windows\PolicyDefinitions\en-US\` |
+| kogu kausta `et` sisu (eestikeelsed `*.adml`) | `C:\Windows\PolicyDefinitions\et-EE\` |
+
+- `google.admx` loob ühise kausta **Google**, mille alla teised kaks malli paigutuvad – ilma selleta annab redaktor vea.
+- Chrome'i bundle'is on eesti keele kausta nimi `et`, Windowsis `et-EE`. Redaktor kasutab Windowsi kasutajaliidese keele kausta ja kui seal ADML-i pole, siis `en-US`-i. Eestikeelset kausta läheb vaja, kui serveri kasutajaliides on eesti keeles; `en-US` peab olema alati.
+
+**Samm 2. Keskhoidla.** Kopeeri **kogu kaust** `C:\Windows\PolicyDefinitions` (koos alamkaustadega `en-US`, `et-EE` jt) kausta `\\perenimi.local\SYSVOL\perenimi.local\Policies\`. Tulemuseks on `\\perenimi.local\SYSVOL\perenimi.local\Policies\PolicyDefinitions`, milles on Windowsi ja Chrome'i mallid.
+
+> **Miks mõlemad?** Kui keskhoidlat pole, kasutab GPO redaktor selle arvuti kohalikku kausta, kus redaktor töötab – teisest haldusarvutist avades poleks Chrome'i seadeid näha. Kui keskhoidla on olemas, kasutatakse **ainult keskhoidlat** ja kohalikku kausta ei loeta. Kui keskhoidla on juba varem loodud (nt peatükkides 23–24 LAPS-i jaoks), kopeeri sinna samamoodi kogu `C:\Windows\PolicyDefinitions` sisu – olemasolevad failid kirjutatakse üle ja uued lisanduvad.
 
 ```powershell
+$b  = "C:\Install\GoogleChromeEnterpriseBundle64\Configuration\admx"   # lahtipakitud bundle
+$pd = "C:\Windows\PolicyDefinitions"
+# 1. Kohalik mallikaust
+Copy-Item "$b\chrome.admx", "$b\google.admx", "$b\GoogleUpdate.admx" -Destination $pd
+Copy-Item "$b\en-US\*.adml" -Destination "$pd\en-US"
+New-Item "$pd\et-EE" -ItemType Directory -Force | Out-Null
+Copy-Item "$b\et\*.adml" -Destination "$pd\et-EE"
+# 2. Kogu kausta sisu keskhoidlasse (kaust luuakse, kui seda pole)
 $kh = "\\perenimi.local\SYSVOL\perenimi.local\Policies\PolicyDefinitions"
-if (-not (Test-Path $kh)) { Copy-Item C:\Windows\PolicyDefinitions -Destination $kh -Recurse }
-$b = "C:\Install\GoogleChromeEnterpriseBundle64\Configuration\admx"   # lahtipakitud bundle
-Copy-Item "$b\chrome.admx", "$b\google.admx", "$b\GoogleUpdate.admx" -Destination $kh
-Copy-Item "$b\en-US\chrome.adml", "$b\en-US\google.adml", "$b\en-US\GoogleUpdate.adml" -Destination "$kh\en-US"
+New-Item $kh -ItemType Directory -Force | Out-Null
+Copy-Item "$pd\*" -Destination $kh -Recurse -Force
 ```
+
+Käsus kopeeritakse kausta **sisu** (`$pd\*`), mitte kaust ise – muidu tekiks olemasoleva keskhoidla sisse teine kaust `PolicyDefinitions\PolicyDefinitions`, mida redaktor ei loe.
+
+Kohalikku `C:\Windows\PolicyDefinitions` kausta kirjutamiseks on vaja administraatori õigusi. Kui Windows ei luba faile üle kirjutada (omanik on *TrustedInstaller*), kopeeri ainult uued Chrome'i failid – Windowsi enda mallid on seal juba olemas.
 
 ![Skeem · keskhoidla PolicyDefinitions koos Chrome'i ja Edge'i mallidega](joonised/26-skeem-keskhoidla.png)
 
-**Kontroll:** ava mis tahes GPO redaktoris → *Computer Configuration → Policies*. Kirje *Administrative Templates* juures on tekst **Policy definitions (ADMX files) retrieved from the central store** ja selle all on kaust **Google** (alamkaustad *Google Chrome*, *Google Chrome – Default Settings (users can override)*, *Google Update*).
+**Kontroll:** ava mis tahes GPO redaktoris → *Computer Configuration → Policies*. Kirje *Administrative Templates* juures on tekst **Policy definitions (ADMX files) retrieved from the central store** ja selle all on kaust **Google** (alamkaustad *Google Chrome*, *Google Chrome – Default Settings (users can override)*, *Google Update*). Sama kaust on ka *User Configuration → Policies → Administrative Templates* all.
 
 #### Ülesanne 3. Arvuti ootab võrku
 
@@ -322,7 +342,7 @@ gpresult /r /scope user | Select-String 'U_Chrome'
 | Kriteerium | Punktid |
 | --- | --- |
 | Jagatud kaust ja õigused (UNC, arvutikontod saavad lugeda) | 10 |
-| Keskhoidla ja Chrome'i mallid (GPMC kuvatõmmis: *retrieved from the central store* + kaust Google) | 15 |
+| Chrome'i mallid kohalikus kaustas ja keskhoidlas (GPMC kuvatõmmis: *retrieved from the central store* + kaust Google) | 15 |
 | 7-Zip ja Chrome paigaldatud GPO-ga (kontrollskripti väljund mõlemast kliendist) | 25 |
 | `U_Chrome_Seaded`: Chrome avaneb lehega hkhk.edu.ee ilma esmakäivituse ekraanideta, otsing Google; `chrome://policy` kuvatõmmis (*Current user*, OK) | 25 |
 | Turvafilter ja eemaldamine WIN11-02-st (`gpresult` + kuvatõmmis) | 15 |
@@ -336,7 +356,7 @@ gpresult /r /scope user | Select-String 'U_Chrome'
 
 **Ülesanded:**
 
-1. **Mallid.** Laadi alla Microsoft Edge'i poliitikamallid (26.2), paki CAB ja selles olev ZIP lahti. Kopeeri kaustast `windows\admx` failid `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` keskhoidlasse ja vastavad `en-US\*.adml` failid keskhoidla kausta `en-US`.
+1. **Mallid.** Laadi alla Microsoft Edge'i poliitikamallid (26.2), paki CAB ja selles olev ZIP lahti. Tee samamoodi nagu labori 26A ülesandes 2: kopeeri kaustast `windows\admx` failid `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` kausta `C:\Windows\PolicyDefinitions`, vastavad `en-US\*.adml` failid kausta `en-US` ja eestikeelsed failid kausta `et-EE`; seejärel kopeeri kogu `C:\Windows\PolicyDefinitions` keskhoidlasse.
    **Kontroll:** GPO redaktoris on *Administrative Templates* all kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)**, **Microsoft Edge Update** ja **Microsoft Edge WebView2**.
 2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Labor → Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
 
