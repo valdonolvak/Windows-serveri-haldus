@@ -130,6 +130,12 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 
 ### 22.6 Samm 4: juurkausta NTFS-õigused mõlemas serveris
 
+**Algolukord.** Uus kaust pärib õigused ketta juurest. *Security* vahelehel on siis neli päritud kirjet: **CREATOR OWNER**, **SYSTEM**, **Administrators** ja **Users**. Domeenikontrolleris tähendab *Users* kõiki domeeni kasutajaid (*Domain Users*, *Authenticated Users*): igaüks saaks lugeda kogu kausta ja luua sinna faile ja kaustu ka teiste nimel. Seepärast katkestatakse pärimine ja seatakse õigused tabeli järgi ümber – *Users* kaob, asemele tuleb rühm `DL_Isiklik_Ketas`, kellel on juurkaustas ainult nii palju õigust, et oma kaust luua.
+
+Kui sinu serveris on andmeketas mõne teise tähega (nt `E:`), kasuta kõikjal selle peatüki käskudes oma ketta tähte. *Administrators* (domeenikontrolleris domeeni sisseehitatud rühm, kuhu kuulub ka *Domain Admins*) võib *Domain Admins* asemel jääda – oluline on, et *Users* oleks eemaldatud.
+
+**Tulemus:**
+
 | Kellele | Õigus | Kehtib |
 | --- | --- | --- |
 | SYSTEM | Full control | See kaust, alamkaustad ja failid |
