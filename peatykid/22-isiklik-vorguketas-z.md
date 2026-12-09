@@ -106,6 +106,12 @@ Domeenipõhise nimeruumi juurjagamise nimi on sama mis nimeruumil, seega jagamis
 2. *Server*: **AD1**, **Type a custom path** `F:\Kasutajad` (kausta puudumisel loob viisard selle).
 3. *Share name*: `Kasutajad`.
 4. *Other Settings*: märgi **Enable access-based enumeration**.
+
+   > **Mida ABE (*access-based enumeration*) teeb?** Kaustas `Kasutajad` on iga kasutaja isiklik kaust, mille nimi on tema kasutajanimi. **Ilma ABE-ta** näeb iga kasutaja jagamist sirvides **kõigi** kaustade nimesid, nt `mari.maasikas`, `liis.lepp`, `kati.karu`. Avada ta neid ei saa (*Access is denied*), aga nimekiri paljastab kõigi kasutajate nimed ja tekitab segadust. **ABE-ga** näitab server igale kasutajale ainult neid kaustu ja faile, millele tal on vähemalt lugemisõigus – õpilane näeb ainult oma kausta.
+   >
+   > ABE ei muuda õigusi, vaid ainult **nähtavust**: ligipääsu piiravad endiselt NTFS-õigused (samm 4). Seepärast peavad olema korras mõlemad – ABE peidab, NTFS keelab.
+   >
+   > Kontroll pärast peatüki lõppu: logi kliendis sisse kahe erineva kasutajana ja ava `\\perenimi.local\Kasutajad`. Kumbki näeb ainult oma kausta. Võrdluseks lülita ABE jagamisel ajutiselt välja (*Server Manager → Shares → Kasutajad → Properties → Settings*) ja vaata uuesti – nähtavad on kõigi kaustad.
 5. *Permissions → Customize permissions... →* vahekaart *Share*: eemalda *Everyone*, lisa **Authenticated Users: Full Control** (tegeliku ligipääsu piiravad NTFS-õigused) → OK → *Create*.
 6. Korda samme 1–5, valides serveriks **AD2**.
 
@@ -195,7 +201,7 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 2. *Namespace Server*: `AD1` → *Next*.
 3. *Namespace Name and Settings*: *Name* **`Kasutajad`** → *Edit Settings...*: *Local path of shared folder* `F:\Kasutajad`. Kuna jagamine `Kasutajad` on juba olemas (samm 3), kasutab viisard seda ja selle õigusi → OK → *Next*.
 4. *Namespace Type*: **Domain-based namespace**, märgitud **Enable Windows Server 2008 mode** → *Next* → *Create* → *Close*. Nimeruumi tee on nüüd `\\perenimi.local\Kasutajad`.
-5. **ABE:** paremklikk `\\perenimi.local\Kasutajad` → *Properties* → vahekaart *Advanced* → märgi **Enable access-based enumeration for this namespace** → OK.
+5. **ABE:** paremklikk `\\perenimi.local\Kasutajad` → *Properties* → vahekaart *Advanced* → märgi **Enable access-based enumeration for this namespace** → OK. See on nimeruumi ABE, mis peidab nimeruumi **DFS-kaustu** (lingid), millele kasutajal pole õigust. Kasutajate kaustad asuvad juurjagamises endas, nende peitmise eest hoolitseb jagamise ABE sammust 3 – mõlemad on sisse lülitatud, et peitmine toimiks ka siis, kui nimeruumi hiljem DFS-kaustu lisatakse.
 6. **Teine nimeruumiserver:** paremklikk nimeruum → **Add Namespace Server...** → `AD2` → (jagamine `Kasutajad` on AD2-l olemas) → OK.
 7. **AD2 varuks:** vali nimeruum → vahekaart **Namespace Servers** → paremklikk `\\AD2\Kasutajad` → **Disable Namespace Server** (referral välja). Kliendid suunatakse nüüd alati AD1-le; AD2 jääb ajakohaseks varuks.
 
