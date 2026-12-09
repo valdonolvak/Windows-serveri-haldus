@@ -241,14 +241,11 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 
 1. AD1: *Tools → DFS Management* → paremklikk *Namespaces* → **New Namespace...**.
 2. *Namespace Server*: `AD1` → *Next*.
-3. *Namespace Name and Settings*: *Name* **`Kasutajad`** → **Edit Settings...**. Avaneb aken *Edit Settings*:
-   - *Namespace server* `AD1` ja *Shared folder* `Kasutajad` on täidetud.
-   - **Local path of shared folder:** viisard pakub `C:\DFSRoots\Kasutajad` – **muuda see** kaustaks `F:\Kasutajad` (kirjuta või *Browse...*). Nii kasutab nimeruum sammus 3 tehtud kausta koos NTFS-õiguste ja kvoodiga.
-   - **Shared folder permissions:** vali **Use custom permissions** → **Customize...** → eemalda *Everyone*, lisa *Authenticated Users* – **Full Control** → OK. Need on samad jagamisõigused nagu sammus 3; tegeliku ligipääsu piiravad NTFS-õigused (samm 4). Ära vali *All users have read-only permissions* – siis ei saaks kasutajad oma kausta luua ega sinna salvestada.
-   - **OK** → *Next*.
+3. *Namespace Name and Settings*: *Name* **`Kasutajad`** → **Next**. Nuppu *Edit Settings...* pole vaja vajutada.
+   Viisard märkab, et jagamine `Kasutajad` on serveris juba olemas (samm 3), ja küsib hoiatusaknas: *A shared folder named "Kasutajad" already exists on the server "AD1"... Do you want to use the existing shared folder and its current security settings?* → **Yes**. Nimeruum kasutab nüüd olemasolevat jagamist (`F:\Kasutajad`) koos selle jagamis- ja NTFS-õiguste ning kvoodiga; *Edit Settings* aknas tehtud valikud ei rakenduks niikuinii.
 4. *Namespace Type*: **Domain-based namespace**, märgitud **Enable Windows Server 2008 mode** → *Next* → *Create* → *Close*. Nimeruumi tee on nüüd `\\perenimi.local\Kasutajad`.
 5. **ABE:** paremklikk `\\perenimi.local\Kasutajad` → *Properties* → vahekaart *Advanced* → märgi **Enable access-based enumeration for this namespace** → OK. See on nimeruumi ABE, mis peidab nimeruumi **DFS-kaustu** (lingid), millele kasutajal pole õigust. Kasutajate kaustad asuvad juurjagamises endas, nende peitmise eest hoolitseb jagamise ABE sammust 3 – mõlemad on sisse lülitatud, et peitmine toimiks ka siis, kui nimeruumi hiljem DFS-kaustu lisatakse.
-6. **Teine nimeruumiserver:** paremklikk nimeruum → **Add Namespace Server...** → *Namespace server* `AD2` → **Edit Settings...** → samamoodi nagu sammus 3: *Local path* `F:\Kasutajad`, **Use custom permissions** → *Authenticated Users* – Full Control → OK → OK.
+6. **Teine nimeruumiserver:** paremklikk nimeruum → **Add Namespace Server...** → *Namespace server* `AD2` → OK. Kui küsitakse, kas kasutada AD2 olemasolevat jagamist `Kasutajad`, vasta **Yes**.
 7. **AD2 varuks:** vali nimeruum → vahekaart **Namespace Servers** → paremklikk `\\AD2\Kasutajad` → **Disable Namespace Server** (referral välja). Kliendid suunatakse nüüd alati AD1-le; AD2 jääb ajakohaseks varuks.
 
 ![Skeem · DFS: nimeruumi serverid (AD2 varuks)](joonised/22-skeem-dfs-nimeruum.png)
