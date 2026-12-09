@@ -311,7 +311,9 @@ Mõlemad on **arvutiseaded**, seepärast lingitakse GPO arvutite OU-le. Kui peat
 
 1. AD1: `gpmc.msc` → *perenimi.local → Group Policy Objects* → *New* → `Arvuti_Sisselogimine` → paremklikk → **Edit**.
 2. *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
+   *Miks:* muidu laseb Windows kasutaja sisse enne, kui võrk ja domeenikontroller on kättesaadavad, ning Z-ketta skript ei jõua esimesel sisselogimisel käivituda. Selle seadega loetakse kõik GPO-d enne töölaua avanemist ja ketas on olemas kohe.
 3. *Computer Configuration → Policies → Administrative Templates → System → Group Policy* → **Configure Logon Script Delay** → *Enabled*, *minutes* **0**.
+   *Miks:* Windows ootab vaikimisi enne sisselogimisskriptide käivitamist 5 minutit. Väärtusega 0 käivitub `Isiklik_Z.cmd` kohe: kaust luuakse ja Z: ühendatakse sekunditega.
 4. Sulge redaktor → paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `Arvuti_Sisselogimine`.
 
    > **Miks OU `Arvutid`, mitte `Kasutajad`?** Mõlemad seaded on *Computer Configuration* all, need rakenduvad **arvutile** ja arvuti saab need oma OU järgi. Kui lingiksid GPO OU-le `Kasutajad`, kus on ainult kasutajakontod, ei rakenduks see mitte kellelegi. Sellepärast on GPO nimes sõna *Arvuti*. Kasutajale mõeldud GPO `U_Isiklik_Ketas_Z` (22.11) lingitakse OU-le `Kasutajad`.
