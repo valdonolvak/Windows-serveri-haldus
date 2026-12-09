@@ -165,7 +165,7 @@ Need õigused lubavad sisselogimisskriptil (22.11) kasutaja esimesel sisselogimi
 
    Lugemisõigused on aknas vaikimisi juba märgitud; juurde tuleb märkida ainult **Create folders / append data**. Märkimata peavad jääma **Create files / write data**, kõik *Write*- ja *Delete*-õigused, *Change permissions* ja *Take ownership* – muidu saaks kasutaja juurkausta faile luua või teiste kaustu kustutada.
 5. *Apply* → OK. Kontroll: aknas on täpselt neli kirjet – Administrators, CREATOR OWNER, SYSTEM ja DL_Isiklik_Ketas – ning kõigil *Inherited from* = *None*.
-6. Korda samme 1–5 AD2 kaustal. AD2 on Core-server ilma graafilise liideseta, seega tee seda **AD1-lt**: File Exploreri aadressiribale `\\AD2\F$` → paremklikk `Kasutajad` → *Properties → Security → Advanced*. Toimib ka jagamise kaudu (`\\AD2` → paremklikk `Kasutajad` → *Properties → Security*) – vahekaart *Security* näitab ka siis serveri kausta NTFS-õigusi.
+6. Tee sama AD2 kaustal – vt allpool **„AD2 (Core-server) õigused“**.
 
 ![Skeem · NTFS: Permission Entry, DL_Isiklik_Ketas](joonised/22-skeem-ntfs-ryhm.png)
 
@@ -182,7 +182,32 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 }
 ```
 
-Ühes serveris eraldi (nt AD2 enda PowerShellis, kui AD1 on juba GUI-s tehtud) käivita samad `icacls` read ilma `Invoke-Command`-ita. Käske võib korrata: kui pärimine on juba välja lülitatud ja *Users* eemaldatud, ei muuda need midagi.
+#### AD2 (Core-server) õigused
+
+AD2-l pole graafilist liidest, seega on kaks võimalust. Piisab ühest.
+
+**Variant A: GUI AD1-lt**
+
+1. AD1 File Exploreri aadressiribale kirjuta `\\AD2\F$` → Enter.
+2. Paremklikk kaustal `Kasutajad` → *Properties → Security → **Advanced***.
+   (Sama aken avaneb ka jagamise kaudu: aadressiribale `\\AD2` → paremklikk jagamisel `Kasutajad` → *Properties → Security → Advanced* – vahekaart *Security* näitab ka siis AD2 kausta NTFS-õigusi.)
+3. Tee samad sammud nagu AD1-l (2–5): **Disable inheritance** → **Convert...** → eemalda mõlemad **Users** kirjed → **Add** `DL_Isiklik_Ketas`, *This folder only*, samad õigused → *Apply* → OK.
+4. Kontroll: aknas on neli kirjet – Administrators, CREATOR OWNER, SYSTEM, DL_Isiklik_Ketas.
+
+**Variant B: PowerShell AD2-l (kui AD1 on tehtud GUI-ga)**
+
+Logi AD2 konsooli (Proxmoxis) sisse domeeniadministraatorina, `sconfig` menüüst vali **15) Exit to command line (PowerShell)** ja käivita:
+
+```powershell
+icacls F:\Kasutajad /inheritance:d          # pärimine välja, päritud kirjed jäävad alles
+icacls F:\Kasutajad /remove:g Users          # mõlemad Users kirjed ära
+icacls F:\Kasutajad /grant "PERENIMI\DL_Isiklik_Ketas:(RD,AD,X,RA,REA,RC)"
+icacls F:\Kasutajad                          # kontroll
+```
+
+Sama AD1-lt kaugkäsuna: `Invoke-Command -ComputerName AD2 -ScriptBlock { ...samad read... }`.
+
+Asenda `F:` oma andmeketta tähega ja `PERENIMI` oma domeeni NetBIOS-nimega (nt `TEST`). Kontrolli väljundis, et `Users` puudub ja `DL_Isiklik_Ketas` real on `(RD,AD,X,RA,REA,RC)` – sulgudes pole `(OI)(CI)`, sest õigus kehtib ainult sellele kaustale. Käske võib korrata: kui pärimine on juba välja lülitatud ja *Users* eemaldatud, ei muuda need midagi.
 
 ### 22.7 Samm 5: 100 MB automaatkvoot mõlemas serveris
 
