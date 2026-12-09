@@ -307,6 +307,8 @@ Kaks seadet: arvuti ootab sisselogimisel võrku (muidu ei pruugi GPO esimesel ko
 3. *Computer Configuration → Policies → Administrative Templates → System → Group Policy* → **Configure Logon Script Delay** → *Enabled*, *minutes* **0**.
 4. Sulge redaktor → paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `C_Sisselogimine`.
 
+   > **Miks OU `Arvutid`, mitte `Kasutajad`?** Mõlemad seaded on *Computer Configuration* all, need rakenduvad **arvutile** ja arvuti saab need oma OU järgi. Kui lingiksid GPO OU-le `Kasutajad`, kus on ainult kasutajakontod, ei rakenduks see mitte kellelegi. Sellepärast on GPO nimes eesliide `C_` (*Computer*). Kasutajale mõeldud GPO `U_Isiklik_Ketas_Z` (22.11) lingitakse OU-le `Kasutajad`.
+
 ![Skeem · GPO: Configure Logon Script Delay](joonised/22-skeem-skripti-viivitus.png)
 
 *Skeem · GPO: Configure Logon Script Delay*
