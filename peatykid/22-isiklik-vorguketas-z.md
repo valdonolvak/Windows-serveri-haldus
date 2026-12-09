@@ -298,7 +298,14 @@ Update-DfsrConfigurationFromAD -ComputerName AD1, AD2     # kiirendab algust
 
 ### 22.10 Samm 8: arvuti-GPO `C_Sisselogimine`
 
-Kaks seadet: arvuti ootab sisselogimisel võrku (muidu ei pruugi GPO esimesel korral rakenduda) ja sisselogimisskript käivitub kohe. Windows käivitab sisselogimisskripte vaikimisi **5-minutilise viivitusega**, mis tuleb nulliks seada. Kui peatüki 15 GPO `C_Oota_Vorku` on olemas, lisa teine seade sinna.
+**Milleks see GPO on.** See GPO ei anna kellelegi ketast – Z-ketta skript ja rühmapõhine filter tulevad järgmises sammus (22.11). Siin seadistatakse tööjaamad nii, et skript **jõuaks üldse käivituda ja käivituks kohe**. Ilma selleta näeks kasutaja esimesel sisselogimisel tühja Exploreri ilma Z-kettata ja arvaks, et midagi on katki.
+
+| Seade | Probleem ilma selleta | Mis seade teeb |
+| --- | --- | --- |
+| **Always wait for the network at computer startup and logon** | Windows 10/11 laseb kiiruse huvides kasutaja sisse **enne**, kui võrk on valmis, ja rakendab rühmapoliitika taustal. Uuele kasutajale või pärast GPO muutmist jõuab sisselogimisskript kohale alles **teisel või kolmandal** sisselogimisel. | Arvuti ootab sisselogimisel võrku ja domeenikontrollerit ning loeb kõik GPO-d enne töölaua kuvamist. Skript ja ketas on olemas kohe esimesel korral. |
+| **Configure Logon Script Delay** = 0 | Windows käivitab sisselogimisskriptid vaikimisi **5 minutit** pärast sisselogimist, et sisselogimine oleks kiirem. Kasutaja ootaks Z-ketast 5 minutit. | Skript käivitub kohe sisselogimisel: kaust luuakse ja Z: ühendatakse sekunditega. |
+
+Mõlemad on **arvutiseaded**, seepärast lingitakse GPO arvutite OU-le. Kui peatüki 15 GPO `C_Oota_Vorku` on juba olemas ja lingitud OU-le `Arvutid`, lisa teine seade sinna ega tee uut GPO-d.
 
 **Variant A: GUI**
 
