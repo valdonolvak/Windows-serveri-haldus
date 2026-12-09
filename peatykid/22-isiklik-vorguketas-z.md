@@ -336,7 +336,12 @@ Set-GPRegistryValue -Name Arvuti_Sisselogimine -Key "HKLM\Software\Policies\Micr
 
 ### 22.11 Samm 9: kasutaja-GPO `U_Isiklik_Ketas_Z` ja skript
 
-Skript `Isiklik_Z.cmd` (salvesta Notepadis, *Save as type: All Files*, kodeering ANSI). Tee on DFS-i nimi, mitte serveri nimi – nii ei pea skripti muutma, kui aktiivne server vahetub:
+Skript `Isiklik_Z.cmd`. Tee skriptis on DFS-i nimi, mitte serveri nimi – nii ei pea skripti muutma, kui aktiivne server vahetub. Asenda `perenimi.local` oma domeeni nimega.
+
+**Kuhu skript salvestada:**
+
+1. **Esialgu AD1-l ajutisse kausta**, nt `C:\Install\Isiklik_Z.cmd`: Notepad → kleebi skript → *File → Save As* → *Save as type*: **All Files**, *Encoding*: **ANSI**, nimi `Isiklik_Z.cmd`.
+2. **Lõplik koht on GPO enda kaust SYSVOL-is.** See kopeeritakse sinna allpool GUI sammus 2 (*Show Files...*): `\\perenimi.local\SYSVOL\perenimi.local\Policies\{GPO GUID}\User\Scripts\Logon`. SYSVOL replikeerub kõigile domeenikontrolleritele, nii et klient leiab skripti ka siis, kui AD1 pole kättesaadav. Kausta ise otsima ei pea – *Show Files...* avab selle.
 
 ```bat
 @echo off
