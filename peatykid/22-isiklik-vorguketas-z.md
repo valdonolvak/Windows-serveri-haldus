@@ -27,7 +27,7 @@ Kasutaja jaoks juhtub kõik ühe sisselogimise ajal: (1) arvuti ja kasutaja saav
 | FSRM automaatkvoot | `F:\Kasutajad` mõlemas serveris | Iga uus alamkaust saab kohe malli „Kasutaja 100 MB“ (kvoodid ei replikeeru, seepärast mõlemas) |
 | DFS nimeruum `\\perenimi.local\Kasutajad` | AD1 (aktiivne), AD2 (varu) | Üks domeenipõhine nimi, mis ei sõltu serveri nimest |
 | DFS replikatsioon `RG-Kasutajad` | AD1 → AD2 | Peegeldab kasutajate kaustad ja failid teise serverisse |
-| Arvuti-GPO `C_Sisselogimine` | OU Arvutid | Arvuti ootab sisselogimisel võrku ja käivitab sisselogimisskripti viivituseta |
+| Arvuti-GPO `Arvuti_Sisselogimine` | OU Arvutid | Arvuti ootab sisselogimisel võrku ja käivitab sisselogimisskripti viivituseta |
 | Kasutaja-GPO `U_Isiklik_Ketas_Z` | OU Kasutajad, turvafilter `DL_Isiklik_Ketas` | Sisselogimisskript loob puuduva kausta ja kaardistab selle `Z:`-ks |
 
 **Miks on AD2 nimeruumi sihtmärk välja lülitatud?** DFS Replication on mitme ülemaga: kui kaks kasutajat (või sama kasutaja kahest arvutist) muudaksid sama faili eri serverites, võidab hiljem salvestatud versioon ja teine läheb kausta `ConflictAndDeleted`. Kasutajakaustade puhul soovitab Microsoft seetõttu hoida **aktiivsena ainult ühte sihtmärki**. AD2 hoiab ajakohast koopiat; kui AD1 on maas, lülitatakse AD2 sisse (22.12).
@@ -296,7 +296,7 @@ Update-DfsrConfigurationFromAD -ComputerName AD1, AD2     # kiirendab algust
 
 `Add-DfsrConnection` loob kahesuunalise ühenduse: kui AD2 on mingil ajal aktiivne, liiguvad muudatused ka tagasi AD1-le.
 
-### 22.10 Samm 8: arvuti-GPO `C_Sisselogimine`
+### 22.10 Samm 8: arvuti-GPO `Arvuti_Sisselogimine`
 
 **Milleks see GPO on.** See GPO ei anna kellelegi ketast – Z-ketta skript ja rühmapõhine filter tulevad järgmises sammus (22.11). Siin seadistatakse tööjaamad nii, et skript **jõuaks üldse käivituda ja käivituks kohe**. Ilma selleta näeks kasutaja esimesel sisselogimisel tühja Exploreri ilma Z-kettata ja arvaks, et midagi on katki.
 
@@ -309,12 +309,12 @@ Mõlemad on **arvutiseaded**, seepärast lingitakse GPO arvutite OU-le. Kui peat
 
 **Variant A: GUI**
 
-1. AD1: `gpmc.msc` → *perenimi.local → Group Policy Objects* → *New* → `C_Sisselogimine` → paremklikk → **Edit**.
+1. AD1: `gpmc.msc` → *perenimi.local → Group Policy Objects* → *New* → `Arvuti_Sisselogimine` → paremklikk → **Edit**.
 2. *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
 3. *Computer Configuration → Policies → Administrative Templates → System → Group Policy* → **Configure Logon Script Delay** → *Enabled*, *minutes* **0**.
-4. Sulge redaktor → paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `C_Sisselogimine`.
+4. Sulge redaktor → paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `Arvuti_Sisselogimine`.
 
-   > **Miks OU `Arvutid`, mitte `Kasutajad`?** Mõlemad seaded on *Computer Configuration* all, need rakenduvad **arvutile** ja arvuti saab need oma OU järgi. Kui lingiksid GPO OU-le `Kasutajad`, kus on ainult kasutajakontod, ei rakenduks see mitte kellelegi. Sellepärast on GPO nimes eesliide `C_` (*Computer*). Kasutajale mõeldud GPO `U_Isiklik_Ketas_Z` (22.11) lingitakse OU-le `Kasutajad`.
+   > **Miks OU `Arvutid`, mitte `Kasutajad`?** Mõlemad seaded on *Computer Configuration* all, need rakenduvad **arvutile** ja arvuti saab need oma OU järgi. Kui lingiksid GPO OU-le `Kasutajad`, kus on ainult kasutajakontod, ei rakenduks see mitte kellelegi. Sellepärast on GPO nimes sõna *Arvuti*. Kasutajale mõeldud GPO `U_Isiklik_Ketas_Z` (22.11) lingitakse OU-le `Kasutajad`.
 
 ![Skeem · GPO: Configure Logon Script Delay](joonised/22-skeem-skripti-viivitus.png)
 
@@ -323,12 +323,12 @@ Mõlemad on **arvutiseaded**, seepärast lingitakse GPO arvutite OU-le. Kui peat
 **Variant B: PowerShell**
 
 ```powershell
-New-GPO -Name C_Sisselogimine | New-GPLink -Target "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
-Set-GPRegistryValue -Name C_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon" `
+New-GPO -Name Arvuti_Sisselogimine | New-GPLink -Target "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
+Set-GPRegistryValue -Name Arvuti_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon" `
   -ValueName SyncForegroundPolicy -Type DWord -Value 1
-Set-GPRegistryValue -Name C_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows\System" `
+Set-GPRegistryValue -Name Arvuti_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows\System" `
   -ValueName EnableLogonScriptDelay -Type DWord -Value 1
-Set-GPRegistryValue -Name C_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows\System" `
+Set-GPRegistryValue -Name Arvuti_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows\System" `
   -ValueName AsyncScriptDelay -Type DWord -Value 0
 ```
 
@@ -487,7 +487,7 @@ net use Z: "%KAUST%" /persistent:no
 
 | Sümptom | Põhjus ja lahendus |
 | --- | --- |
-| `Z:` tekib alles \~5 minuti pärast | *Configure Logon Script Delay* puudub või arvuti pole pärast `C_Sisselogimine` loomist taaskäivitunud |
+| `Z:` tekib alles \~5 minuti pärast | *Configure Logon Script Delay* puudub või arvuti pole pärast `Arvuti_Sisselogimine` loomist taaskäivitunud |
 | `Z:` ei teki üldse | Kasutaja pole rühmas (või pole pärast lisamist uuesti sisse loginud); *Delegation* all puudub *Authenticated Users: Read*; GPO pole lingitud kasutaja OU-le |
 | `\\perenimi.local\Kasutajad` ei avane | Nimeruumi pole või mõlemad juursihtmärgid on *Disabled*; kliendi DNS ei osuta DC-le. Kontroll: `Get-DfsnRootTarget -Path \\perenimi.local\Kasutajad`, kliendil `dfsutil diag viewdfspath \\perenimi.local\Kasutajad` |
 | Skript käivitub, kuid kausta ei teki (*Access is denied*) | Juurkaustal puudub rühmale „Create folders / append data“ (22.6) või jagamisõigus |
