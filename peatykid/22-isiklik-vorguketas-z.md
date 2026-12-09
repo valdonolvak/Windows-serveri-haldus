@@ -213,9 +213,23 @@ Asenda `F:` oma andmeketta tähega ja `PERENIMI` oma domeeni NetBIOS-nimega (nt 
 
 FSRM-i seaded **ei replikeeru** DFS-iga. Kui automaatkvoot oleks ainult AD1-l, poleks AD2 koopial piirangut ja pärast AD2-le ümberlülitamist saaksid kasutajad salvestada piiramatult. Seepärast tehakse mall ja automaatkvoot mõlemasse serverisse.
 
-**Variant A: GUI**
+Kvooti saab seada kahest kohast. **Server Manageri** kaudu (variant A1) on kõige lihtsam, sest kasutatakse FSRM-i valmis malli **100 MB Limit**. **FSRM-i konsoolis** (variant A2) saab teha oma malli, nt oma hoiatusteatega. Piisab ühest.
 
-1. AD1: *Tools → File Server Resource Manager*.
+**Variant A1: GUI, Server Manager (valmis mall)**
+
+1. AD1 *Server Manager → File and Storage Services → **Shares*** → vali jagamine `Kasutajad` (AD1).
+2. Paremal paanil **QUOTA** → *TASKS* → **Configure Quota...**
+3. Vali **Auto apply template and create quotas on existing and new subfolders**.
+4. *Quota template*: **100 MB Limit** (FSRM-i sisseehitatud mall: kõva piirang 100 MB, hoiatused 85%, 95% ja 100% juures) → OK.
+5. Vali loendis jagamine `Kasutajad` serveri **AD2** all ja korda samme 2–4. Kui AD2 jagamisi loendis pole, lisa AD2 Server Managerisse (*Manage → Add Servers*).
+
+Kontroll: paan **QUOTA** näitab nüüd automaatkvooti malliga *100 MB Limit*.
+
+**Variant A2: GUI, FSRM-i konsool (oma mall)**
+
+*Quota Templates* kausta Server Manageris pole – see on eraldi konsoolis *File Server Resource Manager*.
+
+1. AD1: *Tools → **File Server Resource Manager***.
 2. *Quota Management → Quota Templates* → paremklikk **Create Quota Template...** → *Template name* `Kasutaja 100 MB`, *Limit* **100 MB**, **Hard quota** → soovi korral *Add...* lävi 85% (*Event Log → Send warning to event log*) → OK.
 3. *Quota Management → Quotas* → paremklikk **Create Quota...** → *Quota path* `F:\Kasutajad` → **Auto apply template and create quotas on existing and new subfolders** → *Derive properties from this quota template*: `Kasutaja 100 MB` → *Create*.
 4. Paremklikk *File Server Resource Manager (Local)* → **Connect to Another Computer** → `AD2` → korda samme 2–3.
