@@ -165,7 +165,7 @@ Need õigused lubavad sisselogimisskriptil (22.11) kasutaja esimesel sisselogimi
 
    Lugemisõigused on aknas vaikimisi juba märgitud; juurde tuleb märkida ainult **Create folders / append data**. Märkimata peavad jääma **Create files / write data**, kõik *Write*- ja *Delete*-õigused, *Change permissions* ja *Take ownership* – muidu saaks kasutaja juurkausta faile luua või teiste kaustu kustutada.
 5. *Apply* → OK. Kontroll: aknas on täpselt neli kirjet – Administrators, CREATOR OWNER, SYSTEM ja DL_Isiklik_Ketas – ning kõigil *Inherited from* = *None*.
-6. Korda samme 1–5 AD2-l (`\\AD2\F$\Kasutajad`).
+6. Korda samme 1–5 AD2 kaustal. AD2 on Core-server ilma graafilise liideseta, seega tee seda **AD1-lt**: File Exploreri aadressiribale `\\AD2\F$` → paremklikk `Kasutajad` → *Properties → Security → Advanced*. Toimib ka jagamise kaudu (`\\AD2` → paremklikk `Kasutajad` → *Properties → Security*) – vahekaart *Security* näitab ka siis serveri kausta NTFS-õigusi.
 
 ![Skeem · NTFS: Permission Entry, DL_Isiklik_Ketas](joonised/22-skeem-ntfs-ryhm.png)
 
@@ -181,6 +181,8 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
   icacls F:\Kasutajad
 }
 ```
+
+Ühes serveris eraldi (nt AD2 enda PowerShellis, kui AD1 on juba GUI-s tehtud) käivita samad `icacls` read ilma `Invoke-Command`-ita. Käske võib korrata: kui pärimine on juba välja lülitatud ja *Users* eemaldatud, ei muuda need midagi.
 
 ### 22.7 Samm 5: 100 MB automaatkvoot mõlemas serveris
 
