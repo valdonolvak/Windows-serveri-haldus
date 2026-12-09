@@ -361,7 +361,8 @@ Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselog
 3. *Logon Properties* aknas on loend esialgu **tühi** – kausta kopeeritud fail ei ilmu sinna ise, see tuleb registreerida: **Add...** → **Browse...** (avaneb sama kaust, kuhu faili kopeerisid) → vali `Isiklik_Z.cmd` → *Open* → *Script Parameters* jäta tühjaks → OK. Nüüd on `Isiklik_Z.cmd` loendis → **OK**. Sulge redaktor.
    Kui *Browse* aknas faili pole või see on nimega `Isiklik_Z.cmd.txt`, salvestas Notepad selle tekstifailina: lülita Exploreris sisse *View → File name extensions* ja nimeta fail ümber `Isiklik_Z.cmd`-ks.
 4. **Turvafilter:** vali GPO → vahekaart *Scope* → *Security Filtering*: eemalda *Authenticated Users* → *Add...* `DL_Isiklik_Ketas`.
-5. Vahekaart **Delegation** → *Add...* → `Authenticated Users` → **Read** (MS16-072 järel loeb kasutaja GPO-d arvutikonto kaudu; ilma selleta ei rakendu GPO kellelegi).
+5. Vahekaart **Delegation** → **Add...** → `Authenticated Users` → *Check Names* → OK → *Permissions*: **Read** → OK.
+   Pärast seda on loendis rida *Authenticated Users – Read*. **See samm on kohustuslik:** alates 2016. aasta turvauuendusest (MS16-072) loeb Windows ka kasutaja GPO-sid **arvutikonto** nimel. Arvutikonto ei ole rühmas `DL_Isiklik_Ketas`, seega kui *Authenticated Users* (kuhu kuuluvad ka arvutid) pole lugemisõigust, ei näe arvuti GPO-d ja Z-ketast ei saa keegi – ka mitte rühma liikmed. *Read* ainult lubab GPO-d lugeda; rakendub see endiselt ainult `DL_Isiklik_Ketas` liikmetele (*Apply group policy*).
 
 ![Skeem · GPO: Logon Properties (skript)](joonised/22-skeem-logon-skript.png)
 
