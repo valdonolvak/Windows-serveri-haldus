@@ -139,14 +139,14 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 
 **Algolukord.** Uus kaust pärib õigused ketta juurest. *Security* vahelehel on siis neli päritud kirjet: **CREATOR OWNER**, **SYSTEM**, **Administrators** ja **Users**. Domeenikontrolleris tähendab *Users* kõiki domeeni kasutajaid (*Domain Users*, *Authenticated Users*): igaüks saaks lugeda kogu kausta ja luua sinna faile ja kaustu ka teiste nimel. Seepärast katkestatakse pärimine ja seatakse õigused tabeli järgi ümber – *Users* kaob, asemele tuleb rühm `DL_Isiklik_Ketas`, kellel on juurkaustas ainult nii palju õigust, et oma kaust luua.
 
-Kui sinu serveris on andmeketas mõne teise tähega (nt `E:`), kasuta kõikjal selle peatüki käskudes oma ketta tähte. *Administrators* (domeenikontrolleris domeeni sisseehitatud rühm, kuhu kuulub ka *Domain Admins*) võib *Domain Admins* asemel jääda – oluline on, et *Users* oleks eemaldatud.
+Kui sinu serveris on andmeketas mõne teise tähega (nt `E:`), kasuta kõikjal selle peatüki käskudes oma ketta tähte.
 
 **Tulemus:**
 
 | Kellele | Õigus | Kehtib |
 | --- | --- | --- |
 | SYSTEM | Full control | See kaust, alamkaustad ja failid |
-| PERENIMI\\Domain Admins | Full control | See kaust, alamkaustad ja failid |
+| Administrators (domeenikontrolleris domeeni sisseehitatud rühm, sh *Domain Admins*) | Full control | See kaust, alamkaustad ja failid |
 | CREATOR OWNER | Full control | **Ainult alamkaustad ja failid** |
 | PERENIMI\\DL\_Isiklik\_Ketas | Traverse folder, List folder / read data, Read attributes, Create folders / append data | **Ainult see kaust** |
 
@@ -156,14 +156,14 @@ Need õigused lubavad sisselogimisskriptil (22.11) kasutaja esimesel sisselogimi
 
 **Variant A: GUI**
 
-1. AD1 File Exploreris ava `\\AD1\F$` → paremklikk `Kasutajad` → *Properties → Security → Advanced*.
-2. **Disable inheritance** → **Remove all inherited permissions from this object**.
-3. *Add* → *Select a principal* `SYSTEM` → **Full control**, *Applies to*: *This folder, subfolders and files* → OK.
-4. *Add* → `Domain Admins` → **Full control**, *This folder, subfolders and files* → OK.
-5. *Add* → `CREATOR OWNER` → **Full control**, *Applies to*: **Subfolders and files only** → OK.
-6. *Add* → `DL_Isiklik_Ketas` → *Applies to*: **This folder only** → *Show advanced permissions* → jäta märgituks ainult **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK.
-7. *Apply* → OK. Kontroll: aknas on täpselt neli kirjet, *Inherited from* = None (vt skeemid peatükis 15.3).
-8. Korda samme 1–7 kaustal `\\AD2\F$\Kasutajad`.
+1. Ava kausta õigused ühel kahest viisist:
+   - File Exploreris `\\AD1\F$` → paremklikk `Kasutajad` → *Properties → Security → **Advanced***, või
+   - *Server Manager → File and Storage Services → Shares* → paremklikk `Kasutajad` → *Properties → Permissions → **Customize permissions...***.
+2. **Disable inheritance** → **Convert inherited permissions into explicit permissions on this object**. Kirjed jäävad alles, kuid *Inherited from* muutub väärtuseks *None* ja neid saab muuta.
+3. Vali kirje **Users** (*Read & execute*) → **Remove**. Vali teine kirje **Users** (*Special*) → **Remove**. Alles jäävad **Administrators**, **CREATOR OWNER** (*Subfolders and files only*) ja **SYSTEM** – need on juba õiged, neid ei muudeta.
+4. **Add** → *Select a principal* → `DL_Isiklik_Ketas` → *Check Names* → OK → *Applies to*: **This folder only** → *Show advanced permissions* → jäta märgituks ainult **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK.
+5. *Apply* → OK. Kontroll: aknas on täpselt neli kirjet – Administrators, CREATOR OWNER, SYSTEM ja DL_Isiklik_Ketas – ning kõigil *Inherited from* = *None*.
+6. Korda samme 1–5 AD2-l (`\\AD2\F$\Kasutajad`).
 
 ![Skeem · NTFS: Permission Entry, DL_Isiklik_Ketas](joonised/22-skeem-ntfs-ryhm.png)
 
@@ -173,8 +173,8 @@ Need õigused lubavad sisselogimisskriptil (22.11) kasutaja esimesel sisselogimi
 
 ```powershell
 Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
-  icacls F:\Kasutajad /inheritance:r
-  icacls F:\Kasutajad /grant:r "SYSTEM:(OI)(CI)F" "PERENIMI\Domain Admins:(OI)(CI)F" "CREATOR OWNER:(OI)(CI)(IO)F"
+  icacls F:\Kasutajad /inheritance:d          # pärimine välja, päritud kirjed jäävad alles
+  icacls F:\Kasutajad /remove:g Users          # mõlemad Users kirjed ära
   icacls F:\Kasutajad /grant "PERENIMI\DL_Isiklik_Ketas:(RD,AD,X,RA)"
   icacls F:\Kasutajad
 }
