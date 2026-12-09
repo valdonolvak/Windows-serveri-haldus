@@ -309,12 +309,12 @@ Mõlemad on **arvutiseaded**, seepärast lingitakse GPO arvutite OU-le. Kui peat
 
 **Variant A: GUI**
 
-1. AD1: `gpmc.msc` → *perenimi.local → Group Policy Objects* → *New* → `Arvuti_Sisselogimine` → paremklikk → **Edit**.
+1. AD1: `gpmc.msc` → paremklikk OU-l `Labor → Arvutid` → **Create a GPO in this domain, and Link it here...** → nimi `Arvuti_Sisselogimine` → OK → paremklikk uuel GPO-l → **Edit**.
 2. *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
    *Miks:* muidu laseb Windows kasutaja sisse enne, kui võrk ja domeenikontroller on kättesaadavad, ning Z-ketta skript ei jõua esimesel sisselogimisel käivituda. Selle seadega loetakse kõik GPO-d enne töölaua avanemist ja ketas on olemas kohe.
 3. *Computer Configuration → Policies → Administrative Templates → System → Group Policy* → **Configure Logon Script Delay** → *Enabled*, *minutes* **0**.
    *Miks:* Windows ootab vaikimisi enne sisselogimisskriptide käivitamist 5 minutit. Väärtusega 0 käivitub `Isiklik_Z.cmd` kohe: kaust luuakse ja Z: ühendatakse sekunditega.
-4. Sulge redaktor → paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `Arvuti_Sisselogimine`.
+4. Sulge redaktor. GPO on juba OU-le `Labor → Arvutid` lingitud (samm 1).
 
    > **Miks OU `Arvutid`, mitte `Kasutajad`?** Mõlemad seaded on *Computer Configuration* all, need rakenduvad **arvutile** ja arvuti saab need oma OU järgi. Kui lingiksid GPO OU-le `Kasutajad`, kus on ainult kasutajakontod, ei rakenduks see mitte kellelegi. Sellepärast on GPO nimes sõna *Arvuti*. Kasutajale mõeldud GPO `U_Isiklik_Ketas_Z` (22.11) lingitakse OU-le `Kasutajad`.
 
@@ -356,12 +356,11 @@ Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselog
 
 **Variant A: GUI**
 
-1. `gpmc.msc` → *Group Policy Objects* → *New* → `U_Isiklik_Ketas_Z` → paremklikk → **Edit**.
+1. `gpmc.msc` → paremklikk OU-l `Labor → Kasutajad` → **Create a GPO in this domain, and Link it here...** → nimi `U_Isiklik_Ketas_Z` → OK → paremklikk uuel GPO-l → **Edit**. Nii luuakse GPO ja lingitakse see kasutajate OU-le ühe korraga.
 2. *User Configuration → Policies → Windows Settings → Scripts (Logon/Logoff)* → topeltklikk **Logon** → **Show Files...** → avanevasse SYSVOL-i kausta kopeeri `Isiklik_Z.cmd` → sulge kaust.
 3. Samas aknas **Add...** → *Browse...* → vali `Isiklik_Z.cmd` → OK → OK. Sulge redaktor.
 4. **Turvafilter:** vali GPO → vahekaart *Scope* → *Security Filtering*: eemalda *Authenticated Users* → *Add...* `DL_Isiklik_Ketas`.
 5. Vahekaart **Delegation** → *Add...* → `Authenticated Users` → **Read** (MS16-072 järel loeb kasutaja GPO-d arvutikonto kaudu; ilma selleta ei rakendu GPO kellelegi).
-6. Paremklikk OU-l `Labor → Kasutajad` → **Link an Existing GPO...** → `U_Isiklik_Ketas_Z`.
 
 ![Skeem · GPO: Logon Properties (skript)](joonised/22-skeem-logon-skript.png)
 
