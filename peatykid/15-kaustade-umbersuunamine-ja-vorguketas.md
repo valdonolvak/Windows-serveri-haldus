@@ -86,7 +86,7 @@ Kuidas see töötab: kui Mari esimest korda sisse logib, loob kaustade ümbersuu
 3. *Add* → *Select a principal* `SYSTEM` → *Basic permissions*: **Full control**, *Applies to*: *This folder, subfolders and files* → OK.
 4. *Add* → `Domain Admins` → **Full control**, *This folder, subfolders and files* → OK.
 5. *Add* → `CREATOR OWNER` → **Full control**, *Applies to*: **Subfolders and files only** → OK.
-6. *Add* → `DL_Kaustade_Suunamine` → *Applies to*: **This folder only** → *Show advanced permissions* → jäta märgituks ainult **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK.
+6. *Add* → `DL_Kaustade_Suunamine` → *Applies to*: **This folder only** → *Show advanced permissions* → märgitud peavad olema **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Read extended attributes**, **Create folders / append data** ja **Read permissions** (lugemisõigused on vaikimisi märgitud, juurde märgi *Create folders / append data*); kõik *Write*-, *Delete*-, *Change permissions*- ja *Take ownership*-õigused jäävad märkimata → OK.
 7. *Apply* → OK. Kontroll: *Advanced* aknas on täpselt neli kirjet ja veerus *Inherited from* „None“.
 
 ![Skeem · NTFS: Advanced Security Settings for Kasutajad](joonised/15-skeem-advanced-security.png)
@@ -117,7 +117,7 @@ Kuidas see töötab: kui Mari esimest korda sisse logib, loob kaustade ümbersuu
 # CORE1-l: pärimine maha ja õigused Microsofti soovituse järgi
 icacls F:\Kasutajad /inheritance:r
 icacls F:\Kasutajad /grant:r "SYSTEM:(OI)(CI)F" "PERENIMI\Domain Admins:(OI)(CI)F" "CREATOR OWNER:(OI)(CI)(IO)F"
-icacls F:\Kasutajad /grant "PERENIMI\DL_Kaustade_Suunamine:(RD,AD,X,RA)"
+icacls F:\Kasutajad /grant "PERENIMI\DL_Kaustade_Suunamine:(RD,AD,X,RA,REA,RC)"
 icacls F:\Kasutajad
 ```
 
