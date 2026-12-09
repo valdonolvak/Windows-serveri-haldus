@@ -358,7 +358,8 @@ Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselog
 
 1. `gpmc.msc` → paremklikk OU-l `Labor → Kasutajad` → **Create a GPO in this domain, and Link it here...** → nimi `U_Isiklik_Ketas_Z` → OK → paremklikk uuel GPO-l → **Edit**. Nii luuakse GPO ja lingitakse see kasutajate OU-le ühe korraga.
 2. *User Configuration → Policies → Windows Settings → Scripts (Logon/Logoff)* → topeltklikk **Logon** → **Show Files...** → avanevasse SYSVOL-i kausta kopeeri `Isiklik_Z.cmd` → sulge kaust.
-3. Samas aknas **Add...** → *Browse...* → vali `Isiklik_Z.cmd` → OK → OK. Sulge redaktor.
+3. *Logon Properties* aknas on loend esialgu **tühi** – kausta kopeeritud fail ei ilmu sinna ise, see tuleb registreerida: **Add...** → **Browse...** (avaneb sama kaust, kuhu faili kopeerisid) → vali `Isiklik_Z.cmd` → *Open* → *Script Parameters* jäta tühjaks → OK. Nüüd on `Isiklik_Z.cmd` loendis → **OK**. Sulge redaktor.
+   Kui *Browse* aknas faili pole või see on nimega `Isiklik_Z.cmd.txt`, salvestas Notepad selle tekstifailina: lülita Exploreris sisse *View → File name extensions* ja nimeta fail ümber `Isiklik_Z.cmd`-ks.
 4. **Turvafilter:** vali GPO → vahekaart *Scope* → *Security Filtering*: eemalda *Authenticated Users* → *Add...* `DL_Isiklik_Ketas`.
 5. Vahekaart **Delegation** → *Add...* → `Authenticated Users` → **Read** (MS16-072 järel loeb kasutaja GPO-d arvutikonto kaudu; ilma selleta ei rakendu GPO kellelegi).
 
