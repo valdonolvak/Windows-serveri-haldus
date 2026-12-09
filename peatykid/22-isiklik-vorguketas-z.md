@@ -77,10 +77,17 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 
 ### 22.4 Samm 2: turvarühm
 
+Rühm `DL_Isiklik_Ketas` määrab, **kes saavad isikliku Z-ketta**. Seda rühma kasutatakse peatükis kahes kohas:
+
+- **22.6 NTFS-õigused** – rühma liikmed tohivad juurkausta `Kasutajad` oma kausta luua;
+- **22.11 GPO turvafilter** – Z-ketta sisselogimisskript käivitub ainult rühma liikmetele.
+
+Uue kasutaja lisamiseks piisab, kui ta lisatakse sellesse rühma (või mõnda selle liikmesrühma) – kaust, kvoot ja ketas tekivad tema esimesel sisselogimisel ise.
+
 **Variant A: GUI**
 
 1. AD1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → `DL_Isiklik_Ketas`, **Domain local**, **Security** → OK.
-2. Topeltklikk rühmal → *Members → Add...* → globaalrühmad (nt `GG_Opilased; GG_Opetajad` või `GG_IT; GG_Raamatupidamine; GG_Myyk`) või testiks üks kasutaja → *Check Names* → OK.
+2. Topeltklikk rühmal → *Members → Add...* → globaalrühmad (nt `Students; Teachers`, `GG_Opilased; GG_Opetajad` või `GG_IT; GG_Raamatupidamine; GG_Myyk` – vastavalt sellele, kuidas rühmad sinu domeenis on nimetatud) või testiks üks kasutaja → *Check Names* → OK.
 
 **Variant B: PowerShell**
 
