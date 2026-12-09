@@ -161,7 +161,9 @@ Need õigused lubavad sisselogimisskriptil (22.11) kasutaja esimesel sisselogimi
    - *Server Manager → File and Storage Services → Shares* → paremklikk `Kasutajad` → *Properties → Permissions → **Customize permissions...***.
 2. **Disable inheritance** → **Convert inherited permissions into explicit permissions on this object**. Kirjed jäävad alles, kuid *Inherited from* muutub väärtuseks *None* ja neid saab muuta.
 3. Vali kirje **Users** (*Read & execute*) → **Remove**. Vali teine kirje **Users** (*Special*) → **Remove**. Alles jäävad **Administrators**, **CREATOR OWNER** (*Subfolders and files only*) ja **SYSTEM** – need on juba õiged, neid ei muudeta.
-4. **Add** → *Select a principal* → `DL_Isiklik_Ketas` → *Check Names* → OK → *Applies to*: **This folder only** → *Show advanced permissions* → jäta märgituks ainult **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK.
+4. **Add** → *Select a principal* → `DL_Isiklik_Ketas` → *Check Names* → OK → *Applies to*: **This folder only** → *Show advanced permissions* → märgitud peavad olema **Traverse folder / execute file**, **List folder / read data**, **Read attributes**, **Create folders / append data** → OK.
+
+   Aken märgib vaikimisi ka **Read extended attributes** ja **Read permissions**. Need võivad jääda: esimene lubab lugeda failide lisaatribuute, teine näha kausta õiguste loendit – kumbki ei luba juurkausta midagi muuta ega teiste kaustu avada. Vähima õiguse põhimõtte järgi võid need ka maha võtta; tulemus on sama. Märkimata peavad jääma **Create files / write data**, kõik *Write*- ja *Delete*-õigused, *Change permissions* ja *Take ownership* – muidu saaks kasutaja juurkausta faile luua või teiste kaustu kustutada.
 5. *Apply* → OK. Kontroll: aknas on täpselt neli kirjet – Administrators, CREATOR OWNER, SYSTEM ja DL_Isiklik_Ketas – ning kõigil *Inherited from* = *None*.
 6. Korda samme 1–5 AD2-l (`\\AD2\F$\Kasutajad`).
 
