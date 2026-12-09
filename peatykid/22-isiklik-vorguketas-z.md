@@ -43,6 +43,19 @@ Kasutaja jaoks juhtub kõik ühe sisselogimise ajal: (1) arvuti ja kasutaja saav
 - AD2 on AD1 Server Manageris lisatud (*Manage → Add Servers*).
 - Windows 11 klient on domeenis ja asub OU-s `Arvutid` (või selle alam-OU-s); testkasutaja asub OU-s `Kasutajad` (või selle alam-OU-s, nt `Õpilased`).
 
+**Sammude järjekord.** Kõigepealt valmistatakse ette kaust ja selle õigused ning kvoot, alles siis luuakse DFS-nimeruum, mis võtab valmis jagamise oma juureks:
+
+| Samm | Mis | Kus |
+| --- | --- | --- |
+| 1 | rollid: File Server, FSRM, DFS Namespaces, DFS Replication | AD1, AD2 |
+| 2 | turvarühm `DL_Isiklik_Ketas` | AD |
+| 3 | kaust `F:\Kasutajad` ja jagamine `Kasutajad` | AD1, AD2 |
+| 4 | juurkausta NTFS-õigused | AD1, AD2 |
+| 5 | 100 MB automaatkvoot | AD1, AD2 |
+| 6 | **DFS-nimeruum** `\\perenimi.local\Kasutajad` | DFS Management |
+| 7 | DFS-replikatsioon AD1 → AD2 | DFS Management |
+| 8–9 | GPO-d ja sisselogimisskript | GPMC |
+
 ### 22.3 Samm 1: rollid AD1-le ja AD2-le
 
 Vaja on: **File Server**, **File Server Resource Manager**, **DFS Namespaces**, **DFS Replication**.
@@ -83,7 +96,9 @@ Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
 
 ### 22.5 Samm 3: kaust ja jagamine `Kasutajad` mõlemas serveris
 
-Domeenipõhise nimeruumi juurjagamise nimi on sama mis nimeruumil, seega jagamise nimi on **`Kasutajad`** (ilma `$`-ta). Teiste kasutajate kaustu see ei paljasta: ABE näitab igaühele ainult kaustu, millele tal on õigus.
+Selles sammus tehakse tavaline jagatud kaust. DFS-nimeruumi siin veel ei looda – see tuleb sammus 6 (22.8), kus nimeruum võtab selle jagamise oma juureks. Nii on õigused ja kvoot paigas juba enne, kui kasutajad nimeruumi kaudu ligi pääsevad.
+
+Domeenipõhise nimeruumi juurjagamise nimi on sama mis nimeruumil, seega jagamise nimi on **`Kasutajad`** (ilma `$`-ta). Peidetud jagamist (`Kasutajad$`) pole vaja: kasutajad ei pöördu serveri poole otse, vaid tee `\\perenimi.local\Kasutajad` kaudu, ja teiste kasutajate kaustu ei paljasta ka see jagamine – ABE ja NTFS-õigused näitavad igaühele ainult tema enda kausta.
 
 **Variant A: GUI**
 
