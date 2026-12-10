@@ -400,7 +400,7 @@ gpresult /r /scope user | Select-String 'U_Chrome'
    | *Default search provider* | **Enable the default search provider** | Enabled | `DefaultSearchProviderEnabled` |
    | *Default search provider* | **Default search provider name** | Enabled: `Google` | `DefaultSearchProviderName` |
    | *Default search provider* | **Default search provider search URL** | Enabled: `https://www.google.com/search?q={searchTerms}` | `DefaultSearchProviderSearchURL` |
-   | *Identity and sign-in* | **Browser sign-in settings** | Enabled: *Disable browser sign-in* | `BrowserSignin` = 0 |
+   | *Microsoft Edge* (juurkaust) | **Browser sign-in settings** | Enabled: *Disable browser sign-in* | `BrowserSignin` = 0 |
    | *Microsoft Edge* (juurkaust) | **Disable synchronization of data using Microsoft sync services** | Enabled | `SyncDisabled` |
    | *Microsoft Edge* (juurkaust) | **Hide the First-run experience and splash screen** | Enabled | `HideFirstRunExperience` |
    | *Microsoft Edge* (juurkaust) | **Configure InPrivate mode availability** | Enabled: *InPrivate mode disabled* | `InPrivateModeAvailability` = 1 |
