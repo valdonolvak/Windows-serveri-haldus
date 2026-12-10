@@ -390,21 +390,26 @@ gpresult /r /scope user | Select-String 'U_Chrome'
    **Kontroll:** GPO redaktoris on *Administrative Templates* all kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)**, **Microsoft Edge Update** ja **Microsoft Edge WebView2**.
 2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Labor → Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
 
-   | Seade | Väärtus | Poliitika nimi |
-   | --- | --- | --- |
-   | Configure the home page URL | `https://hkhk.edu.ee` | `HomepageLocation` |
-   | Show Home button on toolbar | Enabled | `ShowHomeButton` |
-   | Action to take on startup | Open a list of URLs | `RestoreOnStartup` = 4 |
-   | Sites to open when the browser starts | `https://hkhk.edu.ee` | `RestoreOnStartupURLs` |
-   | *Default search provider* → Enable the default search provider / Default search provider name / Default search provider search URL | Enabled / `Google` / `https://www.google.com/search?q={searchTerms}` | `DefaultSearchProviderEnabled`, `DefaultSearchProviderName`, `DefaultSearchProviderSearchURL` |
-   | Browser sign-in settings | Disable browser sign-in | `BrowserSignin` = 0 |
-   | Disable synchronization of data using Microsoft sync services | Enabled | `SyncDisabled` |
-   | Hide the First-run experience and splash screen | Enabled | `HideFirstRunExperience` |
-   | Enable saving passwords to the password manager | Disabled | `PasswordManagerEnabled` |
-   | *SmartScreen settings* → Configure Microsoft Defender SmartScreen | Enabled | `SmartScreenEnabled` |
-   | *SmartScreen settings* → Prevent bypassing Microsoft Defender SmartScreen prompts for sites | Enabled | `PreventSmartScreenPromptOverride` |
-   | Configure InPrivate mode availability | InPrivate mode disabled | `InPrivateModeAvailability` = 1 |
-   | *Extensions* → Control which extensions cannot be installed | `*` | `ExtensionInstallBlocklist` |
+   | Kaust (*Microsoft Edge* all) | Seade | Väärtus | Poliitika nimi |
+   | --- | --- | --- | --- |
+   | *Startup, home page and new tab page* | **Action to take on Microsoft Edge startup** | Enabled: *Open a list of URLs* | `RestoreOnStartup` = 4 |
+   | *Startup, home page and new tab page* | **Sites to open when the browser starts** | Enabled → *Show...* → `https://hkhk.edu.ee` | `RestoreOnStartupURLs` |
+   | *Startup, home page and new tab page* | **Configure the home page URL** | Enabled: `https://hkhk.edu.ee` | `HomepageLocation` |
+   | *Startup, home page and new tab page* | **Set the new tab page as the home page** | Disabled | `HomepageIsNewTabPage` |
+   | *Startup, home page and new tab page* | **Show Home button on toolbar** | Enabled | `ShowHomeButton` |
+   | *Default search provider* | **Enable the default search provider** | Enabled | `DefaultSearchProviderEnabled` |
+   | *Default search provider* | **Default search provider name** | Enabled: `Google` | `DefaultSearchProviderName` |
+   | *Default search provider* | **Default search provider search URL** | Enabled: `https://www.google.com/search?q={searchTerms}` | `DefaultSearchProviderSearchURL` |
+   | *Identity and sign-in* | **Browser sign-in settings** | Enabled: *Disable browser sign-in* | `BrowserSignin` = 0 |
+   | *Microsoft Edge* (juurkaust) | **Disable synchronization of data using Microsoft sync services** | Enabled | `SyncDisabled` |
+   | *Microsoft Edge* (juurkaust) | **Hide the First-run experience and splash screen** | Enabled | `HideFirstRunExperience` |
+   | *Microsoft Edge* (juurkaust) | **Configure InPrivate mode availability** | Enabled: *InPrivate mode disabled* | `InPrivateModeAvailability` = 1 |
+   | *Password manager and protection* | **Enable saving passwords to the password manager** | Disabled | `PasswordManagerEnabled` |
+   | *SmartScreen settings* | **Configure Microsoft Defender SmartScreen** | Enabled | `SmartScreenEnabled` |
+   | *SmartScreen settings* | **Prevent bypassing Microsoft Defender SmartScreen prompts for sites** | Enabled | `PreventSmartScreenPromptOverride` |
+   | *Extensions* | **Control which extensions cannot be installed** | Enabled → *Show...* → `*` | `ExtensionInstallBlocklist` |
+
+   Edge'i malli uuemates versioonides võib Microsoft seadeid kaustade vahel ümber tõsta. Kui seadet tabelis toodud kaustast ei leia, kasuta otsingut: GPO redaktori tööriistaribal lehtri ikoon (*Filter Options*) → **Enable Keyword Filters** → *Filter for word(s)* nt `sign-in` või `InPrivate`, *Within*: **Policy Setting Title** → OK. Seejärel ava *Microsoft Edge* all kaust **All Settings** – seal on näha ainult otsingule vastavad seaded. Filtri lülitad välja sama ikooniga.
 
    Uuenduste poliitika on arvutiseade: loo arvuti-GPO `C_Edge_Update` (OU `Arvutid`) → *Computer Configuration → … → Microsoft Edge Update → Applications → Microsoft Edge* → **Update policy override** = *Always allow updates (recommended)*.
 
