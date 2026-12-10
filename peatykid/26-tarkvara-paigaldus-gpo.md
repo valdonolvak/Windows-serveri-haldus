@@ -45,7 +45,7 @@ Laadi haldusarvutis alla ja paki lahti:
 | --- | --- | --- |
 | 7-Zip MSI x64 (nt `7z2603-x64.msi`) | `https://www.7-zip.org/download.html`, rida *.msi · 64-bit Windows x64* | Sait soovitab tavakasutajale EXE-d, kuid GPO vajab MSI-d. |
 | Chrome Enterprise Bundle 64-bit (`GoogleChromeEnterpriseBundle64.zip`) | `https://chromeenterprise.google/download/` | Sisaldab MSI-faili `GoogleChromeStandaloneEnterprise64.msi` ja kausta `Configuration\admx` mallidega `chrome.admx`, `google.admx`, `GoogleUpdate.admx` (+ `en-US\*.adml`). |
-| Microsoft Edge for Business kasutuselevõtukomplekt (`microsoft-edge-for-business-adoption-kit.zip`) – labor 26B | [Laadi komplekt alla](https://edgestatic.azureedge.net/shared/cms/lrs1c69a1j/public-files/microsoft-edge-for-business-adoption-kit.zip?form=MA13FJ) (leht *Edge for Business* → *Laadige komplekt alla*) | Tervikpakett: Edge'i paigaldusfail (MSI) ja poliitikamallid (`msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` + keelefailid). Paki ZIP lahti. Ainult mallid eraldi: `https://www.microsoft.com/edge/business/download` → *Get policy files*. |
+| Microsoft Edge mallid (`MicrosoftEdgePolicyTemplates.cab`) – labor 26B | `https://www.microsoft.com/edge/business/download` → *Get policy files* | CAB-is on ZIP, selles kaust `windows\admx` mallidega `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx`. |
 
 Versiooninumbrid muutuvad; kasuta uusimat. Kontrolli faili päritolu: `Get-AuthenticodeSignature .\7z2603-x64.msi` ja `Get-AuthenticodeSignature .\GoogleChromeStandaloneEnterprise64.msi` – *Status* peab olema **Valid** (Chrome'il allkirjastaja Google LLC).
 
@@ -356,7 +356,7 @@ gpresult /r /scope user | Select-String 'U_Chrome'
 
 **Ülesanded:**
 
-1. **Mallid.** Laadi alla Microsoft Edge for Business kasutuselevõtukomplekt (26.2) ja paki see lahti. Leia pakist poliitikamallide kaust `admx`. Tee samamoodi nagu labori 26A ülesandes 2: kopeeri kaustast `windows\admx` failid `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` kausta `C:\Windows\PolicyDefinitions`, vastavad `en-US\*.adml` failid kausta `en-US` ja eestikeelsed failid kausta `et-EE`; seejärel kopeeri kogu `C:\Windows\PolicyDefinitions` keskhoidlasse.
+1. **Mallid.** Laadi alla Microsoft Edge'i poliitikamallid (26.2), paki CAB ja selles olev ZIP lahti. Tee samamoodi nagu labori 26A ülesandes 2: kopeeri kaustast `windows\admx` failid `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` kausta `C:\Windows\PolicyDefinitions`, vastavad `en-US\*.adml` failid kausta `en-US` ja eestikeelsed failid kausta `et-EE`; seejärel kopeeri kogu `C:\Windows\PolicyDefinitions` keskhoidlasse.
    **Kontroll:** GPO redaktoris on *Administrative Templates* all kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)**, **Microsoft Edge Update** ja **Microsoft Edge WebView2**.
 2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Labor → Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
 
