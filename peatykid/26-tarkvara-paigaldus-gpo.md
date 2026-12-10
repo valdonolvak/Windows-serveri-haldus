@@ -357,7 +357,36 @@ gpresult /r /scope user | Select-String 'U_Chrome'
 
 **Ülesanded:**
 
-1. **Mallid.** Laadi alla Microsoft Edge'i poliitikamallid (26.2), paki CAB ja selles olev ZIP lahti. Tee samamoodi nagu labori 26A ülesandes 2: kopeeri kaustast `windows\admx` failid `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` kausta `C:\Windows\PolicyDefinitions`, vastavad `en-US\*.adml` failid kausta `en-US` ja eestikeelsed failid kausta `et-EE`; seejärel kopeeri kogu `C:\Windows\PolicyDefinitions` keskhoidlasse.
+1. **Mallid.** Laadi alla Microsoft Edge'i poliitikafail (26.2) ja paki see lahti (CAB-is on ZIP, paki ka see lahti). Lahtipakitud kaustas on alamkaust `windows\admx` – sealt kopeeritakse mallid AD1 kohalikku mallikausta `C:\Windows\PolicyDefinitions` ja seejärel keskhoidlasse (sama põhimõte nagu labori 26A ülesandes 2).
+
+   **Kust kuhu kopeerida** (`<lahtipakitud>` = kaust, kuhu poliitikafaili lahti pakkisid, nt `C:\Install\MicrosoftEdgePolicyTemplates`):
+
+   | Mida | Kust | Kuhu |
+   | --- | --- | --- |
+   | `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` | `<lahtipakitud>\windows\admx\` | `C:\Windows\PolicyDefinitions\` |
+   | `msedge.adml`, `msedgeupdate.adml`, `msedgewebview2.adml` | `<lahtipakitud>\windows\admx\en-US\` | `C:\Windows\PolicyDefinitions\en-US\` |
+   | eestikeelsed `*.adml` (kui kaust on olemas) | `<lahtipakitud>\windows\admx\et-EE\` | `C:\Windows\PolicyDefinitions\et-EE\` |
+   | kogu kausta `C:\Windows\PolicyDefinitions` sisu | `C:\Windows\PolicyDefinitions\` | keskhoidla `\\perenimi.local\SYSVOL\perenimi.local\Policies\PolicyDefinitions\` |
+
+   ![Kuvatõmmis · Edge'i mallid: vasakul sihtkaust C:\Windows\PolicyDefinitions, paremal lähtekaust windows\admx](joonised/26-kuvatommis-edge-admx-kopeerimine.png)
+
+   *Kuvatõmmis: vasakul AD1 kaust `C:\Windows` ja selles `PolicyDefinitions` (sihtkoht), paremal lahtipakitud poliitikafaili kaust `windows\admx` (lähe) – valitud on kolm kopeeritavat faili `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx`. Keelekaustadest (`en-US`, `et-EE`) kopeeritakse samanimelised `.adml` failid PolicyDefinitions'i samanimelistesse alamkaustadesse.*
+
+   PowerShellis:
+
+   ```powershell
+   $e  = "C:\Install\MicrosoftEdgePolicyTemplates\windows\admx"   # lahtipakitud poliitikafail
+   $pd = "C:\Windows\PolicyDefinitions"
+   Copy-Item "$e\msedge*.admx" -Destination $pd
+   Copy-Item "$e\en-US\msedge*.adml" -Destination "$pd\en-US"
+   if (Test-Path "$e\et-EE") { New-Item "$pd\et-EE" -ItemType Directory -Force | Out-Null; Copy-Item "$e\et-EE\msedge*.adml" -Destination "$pd\et-EE" }
+   $kh = "\\perenimi.local\SYSVOL\perenimi.local\Policies\PolicyDefinitions"
+   New-Item $kh -ItemType Directory -Force | Out-Null
+   Copy-Item "$pd\*" -Destination $kh -Recurse -Force
+   ```
+
+   Muster `msedge*` hõlmab kõiki kolme faili (`msedge`, `msedgeupdate`, `msedgewebview2`).
+
    **Kontroll:** GPO redaktoris on *Administrative Templates* all kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)**, **Microsoft Edge Update** ja **Microsoft Edge WebView2**.
 2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Labor → Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
 
