@@ -369,6 +369,10 @@ Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselog
    ![Kuvatõmmis · GPMC: vasakul valitud GPO link, paremal Scope → Security Filtering](joonised/22-kuvatommis-gpo-scope.png)
 
    *Kuvatõmmis: vasakul puus on valitud OU `KASUTAJAD` all olev GPO (selles laboris nimega `Kasutajate_Võrguketas`), paremal vahekaardil Scope on Security Filtering veel vaikimisi olekus – Authenticated Users. Selle asemele tuleb `DL_Isiklik_Ketas`.*
+
+   ![Kuvatõmmis · GPMC: Security Filtering pärast muutmist – ainult turvarühm](joonised/22-kuvatommis-gpo-scope-tulemus.png)
+
+   *Kuvatõmmis: tulemus pärast sammu 4 – Authenticated Users on eemaldatud ja Security Filtering all on ainult turvarühm (selles laboris `Kasutajate_Võrguketas`, juhendis `DL_Isiklik_Ketas`).*
 5. Vahekaart **Delegation** → **Add...** → `Authenticated Users` → *Check Names* → OK → *Permissions*: **Read** → OK.
    Pärast seda on loendis rida *Authenticated Users – Read*. **See samm on kohustuslik:** alates 2016. aasta turvauuendusest (MS16-072) loeb Windows ka kasutaja GPO-sid **arvutikonto** nimel. Arvutikonto ei ole rühmas `DL_Isiklik_Ketas`, seega kui *Authenticated Users* (kuhu kuuluvad ka arvutid) pole lugemisõigust, ei näe arvuti GPO-d ja Z-ketast ei saa keegi – ka mitte rühma liikmed. *Read* ainult lubab GPO-d lugeda; rakendub see endiselt ainult `DL_Isiklik_Ketas` liikmetele (*Apply group policy*).
 
