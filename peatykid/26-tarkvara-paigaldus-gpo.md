@@ -45,7 +45,8 @@ Laadi haldusarvutis alla ja paki lahti:
 | --- | --- | --- |
 | 7-Zip MSI x64 (nt `7z2603-x64.msi`) | `https://www.7-zip.org/download.html`, rida *.msi · 64-bit Windows x64* | Sait soovitab tavakasutajale EXE-d, kuid GPO vajab MSI-d. |
 | Chrome Enterprise Bundle 64-bit (`GoogleChromeEnterpriseBundle64.zip`) | `https://chromeenterprise.google/download/` | Sisaldab MSI-faili `GoogleChromeStandaloneEnterprise64.msi` ja kausta `Configuration\admx` mallidega `chrome.admx`, `google.admx`, `GoogleUpdate.admx` (+ `en-US\*.adml`). |
-| Microsoft Edge mallid (`MicrosoftEdgePolicyTemplates.cab`) – labor 26B | `https://www.microsoft.com/edge/business/download` → *Get policy files* | CAB-is on ZIP, selles kaust `windows\admx` mallidega `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx`. |
+| Microsoft Edge for Business paigaldusfail (`MicrosoftEdgeEnterpriseX64.msi`) – labor 26B | [explore.microsoft.com/et-ee/edge/business/download](https://explore.microsoft.com/et-ee/edge/business/download) → *Windows* → **Windows 64-bit** → **Allalaadimine** | Edge'i MSI-pakett (nt versioon 158.0.4370.61). Windows 11-s on Edge juba olemas; MSI on vajalik, kui Edge'i tahetakse paigaldada või uuendada GPO-ga (nt serveritele) samamoodi nagu Chrome'i. |
+| Microsoft Edge poliitikafailid (`MicrosoftEdgePolicyTemplates`) – labor 26B | samal lehel, kaardi **Windows 64-bit** all link **Laadi alla 64-bitise Windowsi poliitikafail** | Paki lahti (CAB-is on ZIP); kaustas `windows\admx` on mallid `msedge.admx`, `msedgeupdate.admx`, `msedgewebview2.admx` ja keelekaustad. |
 
 Versiooninumbrid muutuvad; kasuta uusimat. Kontrolli faili päritolu: `Get-AuthenticodeSignature .\7z2603-x64.msi` ja `Get-AuthenticodeSignature .\GoogleChromeStandaloneEnterprise64.msi` – *Status* peab olema **Valid** (Chrome'il allkirjastaja Google LLC).
 
