@@ -41,7 +41,7 @@ Kasutaja jaoks juhtub kõik ühe sisselogimise ajal: (1) arvuti ja kasutaja saav
 - Domeen `perenimi.local`, AD1 ja AD2 on domeenikontrollerid (peatükk 5), OU-d `Kasutajad`, `Arvutid`, `Ryhmad` on olemas.
 - Mõlemas serveris on andmeketas `F:` (peatükk 3.6).
 - AD2 on AD1 Server Manageris lisatud (*Manage → Add Servers*).
-- Windows 11 klient on domeenis ja asub OU-s `Arvutid` (või selle alam-OU-s); testkasutaja asub OU-s `Kasutajad` (või selle alam-OU-s, nt `Õpilased`).
+- Windows 11 klient on domeenis ja asub OU-s `Arvutid` (või selle alam-OU-s); testkasutaja asub OU-s `Kasutajad` (või selle alam-OU-s, nt `Opilased`).
 
 **Sammude järjekord.** Kõigepealt valmistatakse ette kaust ja selle õigused ning kvoot, alles siis luuakse DFS-nimeruum, mis võtab valmis jagamise oma juureks:
 
@@ -99,7 +99,7 @@ Add-ADGroupMember DL_Isiklik_Ketas -Members GG_IT, GG_Raamatupidamine, GG_Myyk
 
 Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
 
-> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Õpilased` ja `Kasutajad → Õpetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Õpilased` ja `Õpetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.13.
+> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Opilased` ja `Kasutajad → Opetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Opilased` ja `Opetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.13.
 
 ### 22.5 Samm 3: kaust ja jagamine `Kasutajad` mõlemas serveris
 
@@ -435,7 +435,7 @@ FSRM-i kvoot on seotud **kaustaga**, mitte kasutaja ega rühmaga. Seetõttu ei s
 | `F:\Kasutajad\Opilased` | `DL_Isiklik_Opilased` | mall „Opilane 100 MB“ |
 | `F:\Kasutajad\Opetajad` | `DL_Isiklik_Opetajad` | mall „Opetaja 200 MB“ |
 
-Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (kasutajad võivad asuda OU-des `Õpilased` ja `Õpetajad`), need on vastavalt rühmades `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad`, ning mõlemad DL-rühmad on rühma `DL_Isiklik_Ketas` liikmed. Nii jääb GPO turvafilter (22.11) samaks.
+Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (kasutajad võivad asuda OU-des `Opilased` ja `Opetajad`), need on vastavalt rühmades `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad`, ning mõlemad DL-rühmad on rühma `DL_Isiklik_Ketas` liikmed. Nii jääb GPO turvafilter (22.11) samaks.
 
 > **NB!** Kui oled 22.7 järgi juba teinud automaatkvoodi kaustale `F:\Kasutajad`, eemalda see **enne** alamkaustade loomist – **mõlemas serveris**. Muidu saaks kaust `Opilased` ise 100 MB kvoodi, mis oleks kõigi õpilaste peale kokku. Kui seal on juba kasutajakaustu, tõsta need õigesse alamkausta. Kaustad ja õigused loo AD1-l (need replikeeruvad AD2-le); kvoodimallid ja automaatkvoodid tee mõlemas serveris.
 
@@ -461,8 +461,8 @@ Add-ADGroupMember DL_Isiklik_Opilased -Members GG_Opilased
 Add-ADGroupMember DL_Isiklik_Opetajad -Members GG_Opetajad
 Add-ADGroupMember DL_Isiklik_Ketas    -Members DL_Isiklik_Opilased, DL_Isiklik_Opetajad
 # Kasutajad globaalrühmadesse otse OU-de järgi
-Get-ADUser -SearchBase "OU=Õpilased,OU=Kasutajad,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opilased -Members $_ }
-Get-ADUser -SearchBase "OU=Õpetajad,OU=Kasutajad,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opetajad -Members $_ }
+Get-ADUser -SearchBase "OU=Opilased,OU=Kasutajad,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opilased -Members $_ }
+Get-ADUser -SearchBase "OU=Opetajad,OU=Kasutajad,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opetajad -Members $_ }
 
 # 1) Mõlemas serveris: vana automaatkvoot maha, juurkausta õigus ilma Create folders'ita
 Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
@@ -483,7 +483,7 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 }
 ```
 
-OU nimes on täpitäht (`Õpilased`). Kui sinu OU on nimega `Opilased`, muuda `-SearchBase` vastavalt.
+OU nimes on täpitäht (`Opilased`). Kui sinu OU on nimega `Opilased`, muuda `-SearchBase` vastavalt.
 
 **Uus skript `Isiklik_Z.cmd`** (asendab 22.11 versiooni):
 

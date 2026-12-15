@@ -15,7 +15,7 @@ Laboris on üks mets, üks domeen ja üks sait. Kavandatav OU-struktuur on näid
 
 *Joonis: perenimi.local loogiline struktuur · mets, domeen, konteinerid ja OU-d*
 
-Vaikekonteinerid `Users` ja `Computers` on olemas igas domeenis, kuid neile GPO-sid linkida ei saa; seetõttu luuakse oma OU-d otse domeeni juure alla: `Kasutajad`, `Arvutid`, `Serverid`, `Ryhmad` ja `Adminid`.
+Vaikekonteinerid `Users` ja `Computers` on olemas igas domeenis, kuid neile GPO-sid linkida ei saa; seetõttu luuakse oma OU-d otse domeeni juure alla, samale tasemele kui `Users`, `Computers` ja `Domain Controllers`. Põhilised on `Arvutid` (siia lingitakse C_ GPO-d) ja `Kasutajad` (siia lingitakse U_ GPO-d); `Kasutajad` all on alam-OU-d `Opilased` ja `Opetajad`, mis pärivad U_ GPO-d. Lisaks luuakse samale tasemele `Serverid`, `Ryhmad` ja `Adminid`.
 
 ### 5.2 Kuidas klient domeenikontrolleri leiab
 
@@ -155,7 +155,7 @@ Add-DnsServerResourceRecordCName -ZoneName "perenimi.local" -Name "failid" -Host
 #### Variant A: GUI (samm-sammult)
 
 1. AD1: *Server Manager → Tools → Active Directory Users and Computers* (`dsa.msc`).
-2. **OU-d:** paremklikk `perenimi.local` → *New → Organizational Unit* → `Kasutajad` (jäta märgituks *Protect container from accidental deletion*). Korda sama domeeni `perenimi.local` all veel neli korda: `Arvutid`, `Serverid`, `Ryhmad`, `Adminid`.
+2. **OU-d:** paremklikk `perenimi.local` → *New → Organizational Unit* → `Kasutajad` (jäta märgituks *Protect container from accidental deletion*). Korda sama domeeni `perenimi.local` all veel neli korda: `Arvutid`, `Serverid`, `Ryhmad`, `Adminid`. Seejärel paremklikk `Kasutajad` → *New → Organizational Unit* → `Opilased` ja sama moodi `Opetajad`.
 3. **Kasutaja:** paremklikk `Kasutajad` → *New → User* → *First name* `Mari`, *Last name* `Maasikas`, *User logon name* `mari.maasikas` @`perenimi.local` → *Next* → algparool kaks korda, märgi **User must change password at next logon** → *Next* → *Finish*.
 4. **Rühm:** paremklikk `Ryhmad` → *New → Group* → `GG_Raamatupidamine`, *Group scope* **Global**, *Group type* **Security** → OK.
 5. **Liikmesus:** topeltklikk rühmal → vahekaart *Members* → *Add...* → `mari.maasikas` → *Check Names* → OK → OK.
@@ -171,6 +171,9 @@ Add-DnsServerResourceRecordCName -ZoneName "perenimi.local" -Name "failid" -Host
 # OU-struktuur
 "Kasutajad","Arvutid","Serverid","Ryhmad","Adminid" | ForEach-Object {
   New-ADOrganizationalUnit -Name $_ -Path "DC=perenimi,DC=local"
+}
+"Opilased","Opetajad" | ForEach-Object {
+  New-ADOrganizationalUnit -Name $_ -Path "OU=Kasutajad,DC=perenimi,DC=local"
 }
 
 # Kasutaja
