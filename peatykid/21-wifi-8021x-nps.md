@@ -55,7 +55,7 @@ Sertifikaat (vt peatükk 18): AD2 CA-l avalda mall **RAS and IAS Server** (`cert
 
 #### Variant A: GUI (samm-sammult)
 
-1. **Rühmad:** `dsa.msc` → paremklikk `Ryhmad` → *New → Group* → `DL_WIFI_Sisevork`, **Domain local**, **Security**; korda `DL_WIFI_Internet`.
+1. **Rühmad:** `dsa.msc` → paremklikk `Kasutajad` → *New → Group* → `DL_WIFI_Sisevork`, **Domain local**, **Security**; korda `DL_WIFI_Internet`.
 2. Liikmed (*Members → Add...*): `DL_WIFI_Sisevork` ← `GG_IT`, `GG_Raamatupidamine`; `DL_WIFI_Internet` ← `GG_Myyk`.
 3. **RADIUS-kliendid:** `nps.msc` → *RADIUS Clients and Servers* → paremklikk **RADIUS Clients** → **New**:
    - *Friendly name* `AP-Labor`, *Address* `192.168.10.50`, *Shared Secret*: **Manual**, pikk juhuslik saladus (või *Generate*) → OK;
@@ -66,7 +66,7 @@ Sertifikaat (vt peatükk 18): AD2 CA-l avalda mall **RAS and IAS Server** (`cert
 
 ```powershell
 # AD rühmad (AGDLP)
-$ou = "OU=Ryhmad,DC=perenimi,DC=local"
+$ou = "OU=Kasutajad,DC=perenimi,DC=local"
 New-ADGroup DL_WIFI_Sisevork -GroupScope DomainLocal -Path $ou
 New-ADGroup DL_WIFI_Internet -GroupScope DomainLocal -Path $ou
 Add-ADGroupMember DL_WIFI_Sisevork -Members GG_IT, GG_Raamatupidamine

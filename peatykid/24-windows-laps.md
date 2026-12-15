@@ -72,13 +72,13 @@ Kes tohib parooli lugeda? Domeeniadministraatorid saavad seda alati. Lisaks loom
 
 **Rühm – Variant A: GUI**
 
-1. `dsa.msc` → `Ryhmad` → *New → Group* → `DL_LAPS_Lugejad`, **Domain local**, **Security** → OK.
+1. `dsa.msc` → `Kasutajad` → *New → Group* → `DL_LAPS_Lugejad`, **Domain local**, **Security** → OK.
 2. *Members → Add...* → `GG_IT` → OK.
 
 **Rühm – Variant B: PowerShell**
 
 ```powershell
-New-ADGroup DL_LAPS_Lugejad -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,DC=perenimi,DC=local"
+New-ADGroup DL_LAPS_Lugejad -GroupScope DomainLocal -GroupCategory Security -Path "OU=Kasutajad,DC=perenimi,DC=local"
 Add-ADGroupMember DL_LAPS_Lugejad -Members GG_IT
 ```
 

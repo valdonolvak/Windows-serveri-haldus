@@ -70,13 +70,13 @@ Get-ADComputer -Filter 'Name -like "WIN11*"' | Select-Object Name, Distinguished
 
 ```powershell
 $dom   = (Get-ADDomain).DistinguishedName
-foreach ($ou in 'Kasutajad','Arvutid','Ryhmad') {
+foreach ($ou in 'Kasutajad','Arvutid') {
   if (-not (Get-ADOrganizationalUnit -Filter "Name -eq '$ou'" -SearchBase $dom -SearchScope OneLevel)) {
     New-ADOrganizationalUnit -Name $ou -Path $dom } }
 
 foreach ($g in 'GG_IT','GG_Raamatupidamine','GG_Myyk') {
   if (-not (Get-ADGroup -Filter "Name -eq '$g'")) {
-    New-ADGroup -Name $g -GroupScope Global -GroupCategory Security -Path "OU=Ryhmad,$dom" } }
+    New-ADGroup -Name $g -GroupScope Global -GroupCategory Security -Path "OU=Kasutajad,$dom" } }
 
 $pw = Read-Host -AsSecureString "Testkasutajate parool"
 $kasutajad = @(
@@ -116,13 +116,13 @@ AGDLP: kasutaja (**A**) → rollirühm (**G**, *global*) → rakendusrühm (**DL
 #### Variant A: GUI
 
 1. AD1: *Server Manager → Tools → Active Directory Users and Computers*.
-2. Paremklikk `Ryhmad` → *New → Group* → *Group name* `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda ülejäänud viie rühmaga.
+2. Paremklikk `Kasutajad` → *New → Group* → *Group name* `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda ülejäänud viie rühmaga.
 3. Topeltklikk rühmal → vahekaart **Members** → *Add...* → kirjuta liikmed (mitu korraga semikooloniga: `GG_IT; GG_Myyk`) → *Check Names* → OK → OK.
 
 #### Variant B: PowerShell
 
 ```powershell
-$ry = "OU=Ryhmad,$((Get-ADDomain).DistinguishedName)"
+$ry = "OU=Kasutajad,$((Get-ADDomain).DistinguishedName)"
 $rakendused = [ordered]@{
   'DL_APP_7Zip'           = 'GG_IT'
   'DL_APP_Firefox'        = 'GG_IT','GG_Raamatupidamine','GG_Myyk'

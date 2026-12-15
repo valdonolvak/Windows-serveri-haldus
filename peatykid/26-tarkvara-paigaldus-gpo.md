@@ -9,7 +9,7 @@
 - loob ADMX-mallide keskhoidla ja lisab sinna tootja mallid;
 - seadistab brauseri poliitikad GPO-ga ja kontrollib tulemust (`chrome://policy`, `edge://policy`, register).
 
-**Aeg:** labor 26A umbes 3 akadeemilist tundi, labor 26B umbes 2 akadeemilist tundi. **Masinad:** AD1 (failid, GPMC), WIN11-01, WIN11-02. **Eeldused:** testkasutajad (nt `liis.lepp`) asuvad OU-s `Kasutajad`; AD1-l on andmeketas `F:` (peatükk 3.6), WIN11-01 ja WIN11-02 asuvad OU-s `Arvutid` (kui tõstsid peatükis 25 WIN11-02 OU-sse `Serverid`, tõsta see tagasi), haldusarvutil on internet failide allalaadimiseks.
+**Aeg:** labor 26A umbes 3 akadeemilist tundi, labor 26B umbes 2 akadeemilist tundi. **Masinad:** AD1 (failid, GPMC), WIN11-01, WIN11-02. **Eeldused:** testkasutajad (nt `liis.lepp`) asuvad OU-s `Kasutajad`; AD1-l on andmeketas `F:` (peatükk 3.6), WIN11-01 ja WIN11-02 asuvad OU-s `Arvutid`, haldusarvutil on internet failide allalaadimiseks.
 
 > **NB!** Kus võimalik, on juures **A) GUI** ja **B) PowerShell**. Piisab ühest. Tarkvara paigalduse paketi lisamine (*Software installation*) tehakse ainult GUI-s, sest PowerShellis selleks käsku pole.
 
@@ -284,7 +284,7 @@ Loendiga seaded (*URLs to open on startup*, *blocklist*) on registris alamvõtme
 
 Chrome peab jääma ainult WIN11-01-le.
 
-1. Loo rühm `DL_Tarkvara_Chrome` (`Ryhmad`, *Domain local*, *Security*). *Members → Add... → Object Types...* → märgi **Computers** → lisa `WIN11-01`.
+1. Loo rühm `DL_Tarkvara_Chrome` (`Kasutajad`, *Domain local*, *Security*). *Members → Add... → Object Types...* → märgi **Computers** → lisa `WIN11-01`.
 2. GPMC → `C_Tarkvara_Chrome` → vaheleht **Scope** → *Security Filtering*: eemalda *Authenticated Users*, lisa `DL_Tarkvara_Chrome`.
 3. Vaheleht **Delegation** → kontrolli, et *Authenticated Users* oleks loetelus õigusega **Read** (GPMC pakub selle ise lisada; kui mitte, *Add...* → *Authenticated Users* → *Read*). Ilma selleta ei saa arvutid GPO-d lugeda.
 4. Taaskäivita **WIN11-01 kaks korda**: esimesel käivitusel saab arvuti oma uue rühmaliikmesuse, teisel rakendub GPO juba selle järgi.

@@ -49,7 +49,7 @@ Nii saab ümbersuunamise sisse lülitada järk-järgult (nt esmalt ainult IT-osa
 
 **Variant A: GUI**
 
-1. AD1: `dsa.msc` → paremklikk `Ryhmad` → *New → Group* → nimi `DL_Kaustade_Suunamine`, *Group scope* **Domain local**, *Group type* **Security** → OK.
+1. AD1: `dsa.msc` → paremklikk `Kasutajad` → *New → Group* → nimi `DL_Kaustade_Suunamine`, *Group scope* **Domain local**, *Group type* **Security** → OK.
 2. Topeltklikk rühmal → vahekaart *General* → *Description*: „Kaustade ümbersuunamine ja H: ketas“.
 3. Vahekaart **Members** → *Add...* → `GG_IT; GG_Raamatupidamine; GG_Myyk` → *Check Names* → OK → OK.
 4. Kontroll: kasutaja omadustes vahekaart *Member Of* näitab tema globaalrühma. Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
@@ -58,7 +58,7 @@ Nii saab ümbersuunamise sisse lülitada järk-järgult (nt esmalt ainult IT-osa
 
 ```powershell
 New-ADGroup -Name DL_Kaustade_Suunamine -GroupScope DomainLocal -GroupCategory Security `
-  -Path "OU=Ryhmad,DC=perenimi,DC=local" -Description "Kaustade ümbersuunamine ja H: ketas"
+  -Path "OU=Kasutajad,DC=perenimi,DC=local" -Description "Kaustade ümbersuunamine ja H: ketas"
 Add-ADGroupMember DL_Kaustade_Suunamine -Members GG_IT, GG_Raamatupidamine, GG_Myyk
 Get-ADGroupMember DL_Kaustade_Suunamine -Recursive | Select-Object SamAccountName
 ```

@@ -50,7 +50,7 @@ Mehhanismid ei tea midagi osakondadest: nad vaatavad ainult `DL_APP_` rühma. Ke
 
 #### Variant A: GUI (samm-sammult)
 
-1. AD1: `dsa.msc` → paremklikk `Ryhmad` → *New → Group* → nimi `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda rühmadele `DL_APP_Firefox`, `DL_APP_VLC`, `DL_APP_Raamat`, `DL_APP_Intranet`.
+1. AD1: `dsa.msc` → paremklikk `Kasutajad` → *New → Group* → nimi `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda rühmadele `DL_APP_Firefox`, `DL_APP_VLC`, `DL_APP_Raamat`, `DL_APP_Intranet`.
 2. Topeltklikk rühmal → vahekaart **Members** → *Add...* → kirjuta globaalrühmad (mitu korraga semikooloniga, nt `GG_IT; GG_Myyk`) → *Check Names* → OK:
    - `DL_APP_7Zip` ← `GG_IT`
    - `DL_APP_Firefox` ← `GG_IT`, `GG_Raamatupidamine`, `GG_Myyk`
@@ -62,7 +62,7 @@ Mehhanismid ei tea midagi osakondadest: nad vaatavad ainult `DL_APP_` rühma. Ke
 #### Variant B: PowerShell
 
 ```powershell
-$ou = "OU=Ryhmad,DC=perenimi,DC=local"
+$ou = "OU=Kasutajad,DC=perenimi,DC=local"
 '7Zip','Firefox','VLC','Raamat','Intranet' | ForEach-Object {
   New-ADGroup -Name "DL_APP_$_" -GroupScope DomainLocal -GroupCategory Security -Path $ou
 }
@@ -242,10 +242,10 @@ gpresult /h C:\Users\Public\gp.html     # sama HTML-aruandena
 
 **Sammud:**
 
-1. **Rühmad** (AD1). GUI: `dsa.msc` → `Ryhmad` → *New → Group* → `DL_APP_Laoseis` ja `DL_APP_Laoseis_Muutja` (*Domain local*, *Security*) → liikmed nagu tabelis 16.8. PowerShell:
+1. **Rühmad** (AD1). GUI: `dsa.msc` → `Kasutajad` → *New → Group* → `DL_APP_Laoseis` ja `DL_APP_Laoseis_Muutja` (*Domain local*, *Security*) → liikmed nagu tabelis 16.8. PowerShell:
 
    ```powershell
-   $ou = "OU=Ryhmad,DC=perenimi,DC=local"
+   $ou = "OU=Kasutajad,DC=perenimi,DC=local"
    New-ADGroup -Name DL_APP_Laoseis        -GroupScope DomainLocal -GroupCategory Security -Path $ou
    New-ADGroup -Name DL_APP_Laoseis_Muutja -GroupScope DomainLocal -GroupCategory Security -Path $ou
    Add-ADGroupMember DL_APP_Laoseis        -Members GG_Myyk, GG_Raamatupidamine

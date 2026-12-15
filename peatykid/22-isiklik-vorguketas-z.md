@@ -38,7 +38,7 @@ Kasutaja jaoks juhtub kõik ühe sisselogimise ajal: (1) arvuti ja kasutaja saav
 
 ### 22.2 Eeldused
 
-- Domeen `perenimi.local`, AD1 ja AD2 on domeenikontrollerid (peatükk 5), OU-d `Kasutajad`, `Arvutid`, `Ryhmad` on olemas.
+- Domeen `perenimi.local`, AD1 ja AD2 on domeenikontrollerid (peatükk 5), OU-d `Kasutajad` (alam-OU-dega `Opilased` ja `Opetajad`) ja `Arvutid` on olemas.
 - Mõlemas serveris on andmeketas `F:` (peatükk 3.6).
 - AD2 on AD1 Server Manageris lisatud (*Manage → Add Servers*).
 - Windows 11 klient on domeenis ja asub OU-s `Arvutid` (või selle alam-OU-s); testkasutaja asub OU-s `Kasutajad` (või selle alam-OU-s, nt `Opilased`).
@@ -86,20 +86,20 @@ Uue kasutaja lisamiseks piisab, kui ta lisatakse sellesse rühma (või mõnda se
 
 **Variant A: GUI**
 
-1. AD1: `dsa.msc` → paremklikk `Ryhmad` → *New → Group* → `DL_Isiklik_Ketas`, **Domain local**, **Security** → OK.
+1. AD1: `dsa.msc` → paremklikk `Kasutajad` → *New → Group* → `DL_Isiklik_Ketas`, **Domain local**, **Security** → OK.
 2. Topeltklikk rühmal → *Members → Add...* → globaalrühmad (nt `Students; Teachers`, `GG_Opilased; GG_Opetajad` või `GG_IT; GG_Raamatupidamine; GG_Myyk` – vastavalt sellele, kuidas rühmad sinu domeenis on nimetatud) või testiks üks kasutaja → *Check Names* → OK.
 
 **Variant B: PowerShell**
 
 ```powershell
 New-ADGroup -Name DL_Isiklik_Ketas -GroupScope DomainLocal -GroupCategory Security `
-  -Path "OU=Ryhmad,DC=perenimi,DC=local" -Description "Isiklik võrguketas Z:"
+  -Path "OU=Kasutajad,DC=perenimi,DC=local" -Description "Isiklik võrguketas Z:"
 Add-ADGroupMember DL_Isiklik_Ketas -Members GG_IT, GG_Raamatupidamine, GG_Myyk
 ```
 
 Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
 
-> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Opilased` ja `Kasutajad → Opetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Opilased` ja `Opetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.13.
+> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Kasutajad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Opilased` ja `Kasutajad → Opetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Opilased` ja `Opetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.13.
 
 ### 22.5 Samm 3: kaust ja jagamine `Kasutajad` mõlemas serveris
 
@@ -441,7 +441,7 @@ Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (k
 
 **Variant A: GUI**
 
-1. **Rühmad:** `dsa.msc` → `Ryhmad` → *New → Group*: `GG_Opilased` ja `GG_Opetajad` (**Global**, Security; kui neid veel pole) ning `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad` (**Domain local**, Security). Liikmed (*Members → Add...*): `GG_Opilased` ← õpilased; `GG_Opetajad` ← õpetajad; `DL_Isiklik_Opilased` ← `GG_Opilased`; `DL_Isiklik_Opetajad` ← `GG_Opetajad`; `DL_Isiklik_Ketas` ← `DL_Isiklik_Opilased`, `DL_Isiklik_Opetajad`.
+1. **Rühmad:** `dsa.msc` → `Kasutajad` → *New → Group*: `GG_Opilased` ja `GG_Opetajad` (**Global**, Security; kui neid veel pole) ning `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad` (**Domain local**, Security). Liikmed (*Members → Add...*): `GG_Opilased` ← õpilased; `GG_Opetajad` ← õpetajad; `DL_Isiklik_Opilased` ← `GG_Opilased`; `DL_Isiklik_Opetajad` ← `GG_Opetajad`; `DL_Isiklik_Ketas` ← `DL_Isiklik_Opilased`, `DL_Isiklik_Opetajad`.
 2. **Vana automaatkvoot maha:** `fsrm.msc` → *Quotas* → paremklikk `F:\Kasutajad` automaatkvoodil → **Delete**. Sama AD2-l (*Connect to Another Computer*).
 3. **Kaustad:** AD1 `F:\Kasutajad` alla loo kaustad `Opilased` ja `Opetajad`.
 4. **Juurkausta õigus (mõlemas serveris):** `F:\Kasutajad` → *Security → Advanced* → kirje `DL_Isiklik_Ketas` → *Edit* → eemalda linnuke **Create folders / append data** (jäävad Traverse, List folder, Read attributes) → OK.
@@ -454,7 +454,7 @@ Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (k
 
 ```powershell
 # Rühmad
-$ou = "OU=Ryhmad,DC=perenimi,DC=local"
+$ou = "OU=Kasutajad,DC=perenimi,DC=local"
 "GG_Opilased","GG_Opetajad" | ForEach-Object { New-ADGroup $_ -GroupScope Global -GroupCategory Security -Path $ou }
 "DL_Isiklik_Opilased","DL_Isiklik_Opetajad" | ForEach-Object { New-ADGroup $_ -GroupScope DomainLocal -GroupCategory Security -Path $ou }
 Add-ADGroupMember DL_Isiklik_Opilased -Members GG_Opilased

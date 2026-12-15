@@ -178,7 +178,7 @@ Import-Csv C:\Labor\kasutajad.csv | ForEach-Object {
 }
 ```
 
-5. Loo rühmad OU-sse `Ryhmad`: globaalrühmad `GG_Raamatupidamine`, `GG_IT`, `GG_Myyk` ja domeenilokaalrühmad `DL_Raamatupidamine_RW`, `DL_Raamatupidamine_R`, `DL_IT_RW`.
+5. Loo rühmad OU-sse `Kasutajad`: globaalrühmad `GG_Raamatupidamine`, `GG_IT`, `GG_Myyk` ja domeenilokaalrühmad `DL_Raamatupidamine_RW`, `DL_Raamatupidamine_R`, `DL_IT_RW`.
 6. Lisa kasutajad osakonna järgi globaalrühmadesse automaatselt:
 
 ```powershell

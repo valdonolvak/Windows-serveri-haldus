@@ -395,10 +395,10 @@ Kõik toimub ühe töötlemise jooksul, nii et lubatud liikmed ei jää „vahep
 
 ***Variant A: GPP (soovitatud)***
 
-1. **Rühm AD-s.** `dsa.msc` → `Ryhmad` → *New → Group* → `DL_Kohalikud_Adminid`, **Domain local**, **Security** → OK. *Members → Add...* → `GG_IT` (helpdesk ja tööjaamade haldurid; AGDLP põhimõte nagu mujal laboris).
+1. **Rühm AD-s.** `dsa.msc` → `Kasutajad` → *New → Group* → `DL_Kohalikud_Adminid`, **Domain local**, **Security** → OK. *Members → Add...* → `GG_IT` (helpdesk ja tööjaamade haldurid; AGDLP põhimõte nagu mujal laboris).
 
    ```powershell
-   New-ADGroup DL_Kohalikud_Adminid -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,DC=perenimi,DC=local"
+   New-ADGroup DL_Kohalikud_Adminid -GroupScope DomainLocal -GroupCategory Security -Path "OU=Kasutajad,DC=perenimi,DC=local"
    Add-ADGroupMember DL_Kohalikud_Adminid -Members GG_IT
    ```
 
@@ -434,7 +434,7 @@ Piisab ühest variandist. **Ära kasuta mõlemat sama rühma jaoks**: siis eemal
 
 **Erandid: arvuti, millele GPO-d ei rakendata.** Mõnel arvutil (nt vana tarkvaraga laborimasin) peab kohalik administraator esialgu alles jääma. Erandit ei tee me arvutit teise OU-sse tõstes, vaid turvafiltriga:
 
-1. Loo rühm `DL_Erand_Kohalik_Admin` (`Ryhmad`, Domain local, Security) ja lisa sinna **arvutikonto** (nt `WIN11-02`). *Add Members* aknas vajuta *Object Types...* → märgi **Computers**.
+1. Loo rühm `DL_Erand_Kohalik_Admin` (`Kasutajad`, Domain local, Security) ja lisa sinna **arvutikonto** (nt `WIN11-02`). *Add Members* aknas vajuta *Object Types...* → märgi **Computers**.
 2. GPMC → `C_Kohalikud_Adminid` → vaheleht **Delegation** → **Advanced...** → **Add...** → `DL_Erand_Kohalik_Admin` (1).
 3. Õigused: **Read = Allow** (2), **Apply group policy = Deny** (3) → OK → kinnita hoiatus.
 
