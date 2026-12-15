@@ -24,13 +24,13 @@ Vasta oma sõnadega 2–4 lausega. Kui vastus ei tule, mine tagasi viidatud peat
 
 | Probleem | Esimesed kontrollid |
 | --- | --- |
-| Klient ei liitu domeeniga | `ipconfig /all` (DNS = DC?), `nslookup perenimi.local`, `Test-NetConnection dc1 -Port 389`, kell, Windows 11 väljaanne (Home ei sobi) |
+| Klient ei liitu domeeniga | `ipconfig /all` (DNS = DC?), `nslookup perenimi.local`, `Test-NetConnection ad1 -Port 389`, kell, Windows 11 väljaanne (Home ei sobi) |
 | Domeenikasutaja ei saa sisse logida | Konto lukus/keelatud (`Get-ADUser -Properties LockedOut,Enabled`), parool aegunud, `Test-ComputerSecureChannel`, kellaaja vahe |
 | „The trust relationship between this workstation and the primary domain failed“ | Arvutikonto parool ei klapi (nt vana hetktõmmis): `Test-ComputerSecureChannel -Repair -Credential PERENIMI\Administrator` |
 | GPO ei rakendu | `gpresult /r`, objekti OU, link lubatud, turvafiltreerimine, replikatsioon, GroupPolicy Operational logi |
 | Replikatsioon ei tööta | `repadmin /replsummary`, `dcdiag /test:replications`, DNS (DC-de üksteise nimelahendus), tulemüür, kell |
 | DHCP ei jaga aadresse | Teenus, ulatus aktiivne, autoriseeritud (`Get-DhcpServerInDC`), aadressid otsas, hüperviisori võrk |
-| Jagamisele ei pääse | `Test-NetConnection core1 -Port 445`, jagamis- ja NTFS-õigused, *Effective Access*, rühmaliikmesus (vajab uut sisselogimist või `klist purge`) |
+| Jagamisele ei pääse | `Test-NetConnection ad2 -Port 445`, jagamis- ja NTFS-õigused, *Effective Access*, rühmaliikmesus (vajab uut sisselogimist või `klist purge`) |
 | PXE ei käivitu | DHCP pakkumine, `WDSServer` teenus, *AnswerClients*, DHCP/WDS samas serveris, Secure Boot, alglaadimistõmmise arhitektuur |
 | Kaughaldus ei tööta | Nimelahendus, `Test-NetConnection -Port 5985`, `winrm quickconfig`, tulemüüri rühmad (4.2) |
 

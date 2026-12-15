@@ -1,6 +1,6 @@
 ## 17. IIS ja WordPress
 
-IIS (*Internet Information Services*) on Windows Serveri veebiserver. Selles peatükis paigaldame DC1-le IIS-i, PHP ja MySQL-i ning nende peale WordPressi saidi aadressil `veeb.perenimi.local`. Esmalt töötab sait HTTP-ga; peatükis 18 anname sellele oma CA sertifikaadi ja lülitame ümber HTTPS-ile.
+IIS (*Internet Information Services*) on Windows Serveri veebiserver. Selles peatükis paigaldame AD1-le IIS-i, PHP ja MySQL-i ning nende peale WordPressi saidi aadressil `veeb.perenimi.local`. Esmalt töötab sait HTTP-ga; peatükis 18 anname sellele oma CA sertifikaadi ja lülitame ümber HTTPS-ile.
 
 ![WordPressi päringu teekond IIS-is · 8 lüli](joonised/17-iis-paring.png)
 
@@ -18,7 +18,7 @@ IIS ise PHP-d ei käivita: ta annab `.php` päringu FastCGI kaudu edasi `php-cgi
 | Sidumine (*binding*) | Määrab, millised päringud saidile jõuavad: protokoll + IP + port + hostinimi (*host header*). Mitu saiti saavad jagada sama IP-d ja porti, kui hostinimi erineb. | `http:*:80:veeb.perenimi.local` |
 | SNI (*Server Name Indication*) | TLS-i laiendus, millega brauser ütleb hostinime juba ühenduse alguses; võimaldab mitut HTTPS-saiti ühel IP-l eri sertifikaatidega. | HTTPS sidumisel sees |
 | Rakenduskogum (*application pool*) | Eraldatud tööprotsess (`w3wp.exe`), milles saidi kood jookseb. Igal saidil oma kogum = ühe saidi viga ei mõjuta teist. | `veeb` |
-| Kogumi identiteet (*ApplicationPoolIdentity*) | Virtuaalne konto, mille nimel kogum töötab; failisüsteemis kujul `IIS AppPool\<kogum>`. Võrgus esineb arvutikontona (`DC1$`). | `IIS AppPool\veeb` |
+| Kogumi identiteet (*ApplicationPoolIdentity*) | Virtuaalne konto, mille nimel kogum töötab; failisüsteemis kujul `IIS AppPool\<kogum>`. Võrgus esineb arvutikontona (`AD1$`). | `IIS AppPool\veeb` |
 | http.sys | Windowsi kerneli draiver, mis võtab HTTP-päringud vastu, teeb TLS-i ja suunab päringu õigesse kogumisse. | Port 80 ja 443 |
 | Moodul / käsitleja (*module / handler*) | Moodulid töötlevad iga päringut (autentimine, logimine, URL Rewrite); käsitleja otsustab, kes vastava faili­tüübi töötleb. | `*.php` → FastCGI |
 | FastCGI | Protokoll, millega IIS edastab PHP-päringud välisele interpretaatorile `php-cgi.exe` ja hoiab protsesse korduvkasutuseks käigus. | `C:\PHP\php-cgi.exe` |
@@ -41,7 +41,7 @@ WordPressi hostingu käsiraamat soovitab uuele WordPress 7.x paigaldusele **PHP 
 | IIS URL Rewrite | 2.1 x64 | iis.net |
 | WordPress | viimane stabiilne zip | wordpress.org |
 
-Kuna labori võrgus pole tavaliselt internetti, laadi failid alla oma arvutis ja too need DC1-le (nt jagatud kausta või ISO-tõmmisfaili kaudu).
+Kuna labori võrgus pole tavaliselt internetti, laadi failid alla oma arvutis ja too need AD1-le (nt jagatud kausta või ISO-tõmmisfaili kaudu).
 
 ### 17.3 DNS-kirje
 
@@ -49,14 +49,14 @@ Kuna labori võrgus pole tavaliselt internetti, laadi failid alla oma arvutis ja
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1: *Tools → DNS* → *Forward Lookup Zones → perenimi.local* → paremklikk **New Host (A or AAAA)...**.
+1. AD1: *Tools → DNS* → *Forward Lookup Zones → perenimi.local* → paremklikk **New Host (A or AAAA)...**.
 2. *Name* `veeb`, *IP address* `192.168.10.10` (märgi *Create associated pointer (PTR) record*) → *Add Host* → *Done*.
 3. Kontroll: kliendi käsureal `nslookup veeb.perenimi.local`.
 
 #### Variant B: PowerShell
 
 ```powershell
-# DC1-l: veeb.perenimi.local -> DC1 IP
+# AD1-l: veeb.perenimi.local -> AD1 IP
 Add-DnsServerResourceRecordA -ZoneName "perenimi.local" -Name "veeb" -IPv4Address 192.168.10.10
 Resolve-DnsName veeb.perenimi.local
 ```
@@ -65,7 +65,7 @@ Resolve-DnsName veeb.perenimi.local
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 *Server Manager → Add Roles and Features* → server **DC1** → *Server Roles*: **Web Server (IIS)** → *Add Features* → *Role Services*, märgi lisaks vaikimisi valikutele:
+1. AD1 *Server Manager → Add Roles and Features* → server **AD1** → *Server Roles*: **Web Server (IIS)** → *Add Features* → *Role Services*, märgi lisaks vaikimisi valikutele:
    - *Common HTTP Features* → **HTTP Redirection**;
    - *Security* → **URL Authorization** ja **Windows Authentication**;
    - *Application Development* → **CGI** (see paigaldab FastCGI);
@@ -116,7 +116,7 @@ expose_php = Off
 
 **Variant A: GUI**
 
-1. *Tools → Internet Information Services (IIS) Manager* → vasakult server **DC1**.
+1. *Tools → Internet Information Services (IIS) Manager* → vasakult server **AD1**.
 2. Topeltklikk **Handler Mappings** → paremal **Add Module Mapping...**:
    - *Request path* `*.php`, *Module* **FastCgiModule**, *Executable* `C:\PHP\php-cgi.exe`, *Name* `PHP-FastCGI`;
    - *Request Restrictions...* → *Mapping*: märgi *Invoke handler only if request is mapped to* → **File or folder** → OK → OK;
@@ -159,7 +159,7 @@ WordPressi kasutaja saab õigused **ainult oma andmebaasile** (vähima õiguse p
 
 #### Variant A: GUI (samm-sammult)
 
-1. **Rakenduskogum:** IIS Manager → *DC1 → Application Pools* → paremal **Add Application Pool...** → *Name* `veeb`, *.NET CLR version* **No Managed Code**, *Managed pipeline mode* *Integrated* → OK.
+1. **Rakenduskogum:** IIS Manager → *AD1 → Application Pools* → paremal **Add Application Pool...** → *Name* `veeb`, *.NET CLR version* **No Managed Code**, *Managed pipeline mode* *Integrated* → OK.
 2. **WordPress:** paremklikk WordPressi zip-failil → *Extract All...* → `C:\Install\wp` → liiguta tekkinud kaust `wordpress` asukohta `C:\inetpub` ja nimeta see `veeb`.
 3. **Sait:** paremklikk *Sites* → **Add Website...** → *Site name* `veeb`, *Application pool* *Select...* → `veeb`, *Physical path* `C:\inetpub\veeb`; *Binding*: *Type* http, *Port* 80, *Host name* `veeb.perenimi.local` → OK.
 4. **Anonüümne kasutaja:** vali sait `veeb` → topeltklikk **Authentication** → *Anonymous Authentication* → *Edit...* → **Application pool identity** → OK.
@@ -248,12 +248,12 @@ IIS-i logid: `C:\inetpub\logs\LogFiles\W3SVC<id>\`. Täpsem vigade jälgimine: *
 
 ### Labor 15. IIS ja WordPress
 
-**Eesmärk:** paigaldada DC1-le IIS, PHP ja MySQL ning WordPress aadressile `http://veeb.perenimi.local`; piirata alamkaust `sisene` AD rühmaga.
+**Eesmärk:** paigaldada AD1-le IIS, PHP ja MySQL ning WordPress aadressile `http://veeb.perenimi.local`; piirata alamkaust `sisene` AD rühmaga.
 
 **Sammud:**
 
 1. Loo DNS-kirje `veeb` (17.3) ja kontrolli WIN11-01-l `Resolve-DnsName veeb.perenimi.local`.
-2. Paigalda IIS ja lisad (17.4 samm 1). Ava WIN11-01-l `http://dc1.perenimi.local` – näha on IIS-i vaikeleht.
+2. Paigalda IIS ja lisad (17.4 samm 1). Ava WIN11-01-l `http://ad1.perenimi.local` – näha on IIS-i vaikeleht.
 3. Paigalda VC++ Redistributable, PHP ja seadista `php.ini`. Kontrolli: `C:\PHP\php.exe -m` näitab laiendeid `mysqli`, `openssl`, `gd`, `intl`.
 4. Registreeri FastCGI, käsitleja ja vaikedokument (17.4 samm 4).
 5. Paigalda MySQL 8.4, sea `bind-address` ja loo andmebaas ning kasutaja (17.5).
@@ -263,7 +263,7 @@ IIS-i logid: `C:\inetpub\logs\LogFiles\W3SVC<id>\`. Täpsem vigade jälgimine: *
 9. Seadista `wp-config.php` ja `web.config` (17.7) ning läbi WordPressi paigaldus WIN11-01 brauseris.
 10. Loo kaks postitust, lülita sisse permalingid *Post name* ja kontrolli, et postituse URL on kujul `/postituse-nimi/`.
 11. Lae üles pilt (testib `wp-content` õigusi).
-12. **Rühmapõhine ligipääs (16.7):** loo kaust `C:\inetpub\veeb\sisene` lihtsa `index.html`-iga („Intranet – ainult DL\_APP\_Intranet“) ja selle `web.config` autoriseerimisreegliga. IIS Manageris: `sisene` → *Authentication*: Anonymous = Disabled, Windows = Enabled. Käivita `setspn -S HTTP/veeb.perenimi.local DC1`.
+12. **Rühmapõhine ligipääs (16.7):** loo kaust `C:\inetpub\veeb\sisene` lihtsa `index.html`-iga („Intranet – ainult DL\_APP\_Intranet“) ja selle `web.config` autoriseerimisreegliga. IIS Manageris: `sisene` → *Authentication*: Anonymous = Disabled, Windows = Enabled. Käivita `setspn -S HTTP/veeb.perenimi.local AD1`.
 13. Testi: `kati.karu` (IT, Intranet rühmas) → `http://veeb.perenimi.local/sisene` avaneb; `mari.maasikas` (Raamatupidamine) → *401.2 / 401.3 Unauthorized*.
 
 **Kontrollpunkt:** WordPressi avaleht ja postitused avanevad, pilt laaditakse üles, `/sisene` avaneb ainult `DL_APP_Intranet` liikmetele, `info.php` on kustutatud.

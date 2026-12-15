@@ -27,29 +27,29 @@ Kodune WiFi kasutab ühist parooli (**WPA2/WPA3-Personal**, PSK). Ettevõttes on
 
 > **Interaktiivne õppeleht:** [WiFi ja 802.1X: NPS ja RADIUS](https://valdonolvak.github.io/Windows-serveri-haldus/interaktiivne/wifi-8021x-nps.html): rollid ja mõisted, autentimine samm-sammult (rikked ja võltspääsupunkt), võrgupoliitikate tööpink, labor 19 animeeritult ja [enesetest (25 küsimust)](https://valdonolvak.github.io/Windows-serveri-haldus/interaktiivne/wifi-8021x-nps.html#test).
 
-**Miks serveri sertifikaat on tähtis:** PEAP-i puhul peab klient kontrollima, et ta räägib õige NPS-iga (sertifikaat `PERENIMI-CA`-lt, nimi `dc1.perenimi.local`). Kui klient sertifikaati ei kontrolli, saab ründaja teha sama nimega võltsvõrgu (*evil twin*) ja püüda kinni kasutajate parooliräsid. Seetõttu seadistatakse WiFi-profiil GPO-ga, mitte kasutaja käsitsi.
+**Miks serveri sertifikaat on tähtis:** PEAP-i puhul peab klient kontrollima, et ta räägib õige NPS-iga (sertifikaat `PERENIMI-CA`-lt, nimi `ad1.perenimi.local`). Kui klient sertifikaati ei kontrolli, saab ründaja teha sama nimega võltsvõrgu (*evil twin*) ja püüda kinni kasutajate parooliräsid. Seetõttu seadistatakse WiFi-profiil GPO-ga, mitte kasutaja käsitsi.
 
 ### 21.2 NPS-i paigaldus ja sertifikaat
 
-NPS paigaldatakse DC1-le (laboris; tootmises soovitatavalt eraldi serverile või kahele serverile tõrkekindluse jaoks).
+NPS paigaldatakse AD1-le (laboris; tootmises soovitatavalt eraldi serverile või kahele serverile tõrkekindluse jaoks).
 
 > **NB!** Peatükkides 21.2 ja 21.3 on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi).
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 *Server Manager → Add Roles and Features* → server **DC1** → *Server Roles*: **Network Policy and Access Services** → *Add Features* → *Install*.
-2. *Tools → Network Policy Server* → paremklikk **NPS (Local)** → **Register server in Active Directory** → OK → OK (DC1 lisatakse rühma *RAS and IAS Servers*).
+1. AD1 *Server Manager → Add Roles and Features* → server **AD1** → *Server Roles*: **Network Policy and Access Services** → *Add Features* → *Install*.
+2. *Tools → Network Policy Server* → paremklikk **NPS (Local)** → **Register server in Active Directory** → OK → OK (AD1 lisatakse rühma *RAS and IAS Servers*).
 
 #### Variant B: PowerShell
 
 ```powershell
-# DC1-l
+# AD1-l
 Install-WindowsFeature NPAS -IncludeManagementTools
-# Registreeri NPS AD-s (lisab DC1 rühma "RAS and IAS Servers", et NPS saaks lugeda kasutajate sissehelistamisõigusi)
+# Registreeri NPS AD-s (lisab AD1 rühma "RAS and IAS Servers", et NPS saaks lugeda kasutajate sissehelistamisõigusi)
 netsh nps add registeredserver
 ```
 
-Sertifikaat (vt peatükk 18): CORE1 CA-l avalda mall **RAS and IAS Server** (`certsrv.msc` → *Certificate Templates → New → Certificate Template to Issue*). Mall lubab taotleda rühmal *RAS and IAS Servers*, kuhu DC1 eelmise käsuga lisati. Taaskäivita DC1 (rühmaliikmesus) ja taotle sertifikaat: `certlm.msc` → *Personal → Request New Certificate* → *RAS and IAS Server*. Sertifikaadi nimi on DC1 FQDN.
+Sertifikaat (vt peatükk 18): AD2 CA-l avalda mall **RAS and IAS Server** (`certsrv.msc` → *Certificate Templates → New → Certificate Template to Issue*). Mall lubab taotleda rühmal *RAS and IAS Servers*, kuhu AD1 eelmise käsuga lisati. Taaskäivita AD1 (rühmaliikmesus) ja taotle sertifikaat: `certlm.msc` → *Personal → Request New Certificate* → *RAS and IAS Server*. Sertifikaadi nimi on AD1 FQDN.
 
 ### 21.3 RADIUS-kliendid ja rühmad
 
@@ -86,7 +86,7 @@ Kiireim viis on viisard: `nps.msc` → *NPS (Local)* → *Standard Configuration
 
 | Poliitika (järjekord) | Tingimused | Piirangud | Seaded (RADIUS-atribuudid) |
 | --- | --- | --- | --- |
-| 1. `WiFi-Sisevork` | Windows Groups = `DL_WIFI_Sisevork`; NAS Port Type = Wireless – IEEE 802.11 | EAP: **PEAP** (serveri sertifikaat DC1), sisemine meetod EAP-MSCHAPv2 | Tunnel-Type = VLAN, Tunnel-Medium-Type = 802, Tunnel-Pvt-Group-ID = **20** |
+| 1. `WiFi-Sisevork` | Windows Groups = `DL_WIFI_Sisevork`; NAS Port Type = Wireless – IEEE 802.11 | EAP: **PEAP** (serveri sertifikaat AD1), sisemine meetod EAP-MSCHAPv2 | Tunnel-Type = VLAN, Tunnel-Medium-Type = 802, Tunnel-Pvt-Group-ID = **20** |
 | 2. `WiFi-Internet` | Windows Groups = `DL_WIFI_Internet`; NAS Port Type = Wireless | sama | Tunnel-Pvt-Group-ID = **30** |
 | 3. `LABOR-Test-PAP` (**ainult laboris**) | Client Friendly Name = `Test-WIN11-01`; Windows Groups = `DL_WIFI_Sisevork` või `DL_WIFI_Internet` | **PAP** (krüpteerimata, testtööriista jaoks) | nagu 1/2 |
 | (vaikimisi) | — | — | Deny |
@@ -99,13 +99,13 @@ GPO `C_WiFi` (OU Arvutid): *Computer → Policies → Windows Settings → Secur
 
 - *Connection*: SSID `PERENIMI-WiFi`, *Connect automatically*.
 - *Security*: Authentication **WPA2-Enterprise** (või WPA3-Enterprise, kui pääsupunkt toetab), Encryption **AES**, meetod **Microsoft: Protected EAP (PEAP)**, *Authentication mode*: **User or Computer authentication**.
-- *Properties* (PEAP): **Verify the server's identity by validating the certificate**, *Connect to these servers*: `dc1.perenimi.local`, *Trusted Root CA*: `PERENIMI-CA`, *Notifications*: Don't ask user to authorize new servers. Sisemine meetod *EAP-MSCHAP v2* → *Automatically use my Windows logon name and password*.
+- *Properties* (PEAP): **Verify the server's identity by validating the certificate**, *Connect to these servers*: `ad1.perenimi.local`, *Trusted Root CA*: `PERENIMI-CA`, *Notifications*: Don't ask user to authorize new servers. Sisemine meetod *EAP-MSCHAP v2* → *Automatically use my Windows logon name and password*.
 
 GPO rakendub ka arvutites, kus WiFi kaarti pole – profiil lihtsalt ei aktiveeru. Kontroll WiFi-kaardiga arvutis: `netsh wlan show profiles`.
 
 ### 21.6 Logid ja tõrkeotsing
 
-NPS-i otsused on DC1 **Security** logis: **6272** = ligipääs lubatud, **6273** = keelatud. Sündmuses on *Network Policy Name* ja *Reason Code*. Mugavam vaade: Event Viewer → *Custom Views → Server Roles → Network Policy and Access Services*. Arvestuse logid: `C:\Windows\System32\LogFiles\IN*.log`.
+NPS-i otsused on AD1 **Security** logis: **6272** = ligipääs lubatud, **6273** = keelatud. Sündmuses on *Network Policy Name* ja *Reason Code*. Mugavam vaade: Event Viewer → *Custom Views → Server Roles → Network Policy and Access Services*. Arvestuse logid: `C:\Windows\System32\LogFiles\IN*.log`.
 
 | Sümptom / Reason Code | Põhjus ja lahendus |
 | --- | --- |
@@ -124,15 +124,15 @@ NPS-i otsused on DC1 **Security** logis: **6272** = ligipääs lubatud, **6273**
 
 **Sammud:**
 
-1. Paigalda DC1-le NPS ja registreeri see AD-s (21.2).
-2. Avalda CA-s mall *RAS and IAS Server*, taaskäivita DC1 ja taotle sertifikaat. Kontrolli `certlm.msc`-s.
+1. Paigalda AD1-le NPS ja registreeri see AD-s (21.2).
+2. Avalda CA-s mall *RAS and IAS Server*, taaskäivita AD1 ja taotle sertifikaat. Kontrolli `certlm.msc`-s.
 3. Loo rühmad `DL_WIFI_Sisevork`, `DL_WIFI_Internet` ja RADIUS-kliendid (21.3).
-4. Käivita 802.1X viisard (*Secure Wireless Connections*), vali RADIUS-klient `AP-Labor`, meetod PEAP DC1 sertifikaadiga, rühm `DL_WIFI_Sisevork`. Nimeta poliitika `WiFi-Sisevork` ja lisa VLAN 20 atribuudid.
+4. Käivita 802.1X viisard (*Secure Wireless Connections*), vali RADIUS-klient `AP-Labor`, meetod PEAP AD1 sertifikaadiga, rühm `DL_WIFI_Sisevork`. Nimeta poliitika `WiFi-Sisevork` ja lisa VLAN 20 atribuudid.
 5. Kopeeri poliitika `WiFi-Internet`-iks (rühm `DL_WIFI_Internet`, VLAN 30).
 6. Loo laboripoliitika `LABOR-Test-PAP` (21.4) ja pane see järjekorras esimeseks.
 7. WIN11-01-l käivita testtööriist: server 192.168.10.10, port 1812, saladus `Pikk-Juhuslik-Saladus-2`, kasutaja `mari.maasikas` ja tema parool → *Access-Accept*, atribuudis *Tunnel-Pvt-Group-ID* = 20.
 8. Korda kasutajaga `liis.lepp` → *Access-Accept*, VLAN 30.
-9. Proovi vale parooliga ja kasutajaga, kes pole ükski WiFi rühmas (loo testkasutaja) → *Access-Reject*. Leia DC1 Security logist sündmused 6272/6273 ja nende *Reason Code*.
+9. Proovi vale parooliga ja kasutajaga, kes pole ükski WiFi rühmas (loo testkasutaja) → *Access-Reject*. Leia AD1 Security logist sündmused 6272/6273 ja nende *Reason Code*.
 10. Keela ADUC-s Mari konto ja testi uuesti → *Access-Reject*. Luba konto tagasi.
 11. Loo GPO `C_WiFi` WiFi-profiiliga (21.5) ja kontrolli `gpresult /h`-ga, et see rakendub WIN11-01-le.
 12. **Lõpetuseks kustuta või keela poliitika `LABOR-Test-PAP`.**

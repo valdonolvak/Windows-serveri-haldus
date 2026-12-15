@@ -52,13 +52,13 @@ Sammud 1–2 toimuvad üks kord CA paigaldamisel, sammud 3–4 iga veebiserveri 
 
 CA nime ja serveri nime ei saa pärast paigaldust muuta. Vali CA nimi läbimõeldult: laboris `PERENIMI-CA`.
 
-### 18.4 CA paigaldus CORE1-le
+### 18.4 CA paigaldus AD2-le
 
-> **NB!** Allpool on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). See kehtib kõigi peatüki 18 alajaotuste kohta. CA paigaldatakse CORE1-le, GUI-sammud tehakse DC1-st kontoga, mis kuulub rühma *Enterprise Admins*.
+> **NB!** Allpool on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). See kehtib kõigi peatüki 18 alajaotuste kohta. CA paigaldatakse AD2-le, GUI-sammud tehakse AD1-st kontoga, mis kuulub rühma *Enterprise Admins*.
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 *Server Manager → Add Roles and Features* → server **CORE1** → *Server Roles*: **Active Directory Certificate Services** → *Add Features* → *Role Services*: ainult **Certification Authority** → *Install*.
+1. AD1 *Server Manager → Add Roles and Features* → server **AD2** → *Server Roles*: **Active Directory Certificate Services** → *Add Features* → *Role Services*: ainult **Certification Authority** → *Install*.
 2. Kollane lipp → **Configure Active Directory Certificate Services on the destination server** → viisard:
    - *Credentials*: `PERENIMI\Administrator`;
    - *Role Services*: **Certification Authority**;
@@ -67,8 +67,8 @@ CA nime ja serveri nime ei saa pärast paigaldust muuta. Vali CA nimi läbimõel
    - *Cryptography*: **RSA#Microsoft Software Key Storage Provider**, *Key length* **4096**, räsi **SHA256**;
    - *CA Name*: *Common name* `PERENIMI-CA`;
    - *Validity Period*: **10 Years**; *Certificate Database*: vaikimisi → *Configure* → *Close*.
-3. Haldusvahendid DC1-le: *Add Roles and Features* → server **DC1** → *Features → Remote Server Administration Tools → Role Administration Tools → Active Directory Certificate Services Tools* → **Certification Authority Management Tools** → *Install*.
-4. Kontroll: *Tools → Certification Authority* → paremklikk *Certification Authority (Local)* → *Retarget Certification Authority* → `CORE1` → `PERENIMI-CA` ees on roheline linnuke (teenus töötab). PKI tervis: `pkiview.msc`.
+3. Haldusvahendid AD1-le: *Add Roles and Features* → server **AD1** → *Features → Remote Server Administration Tools → Role Administration Tools → Active Directory Certificate Services Tools* → **Certification Authority Management Tools** → *Install*.
+4. Kontroll: *Tools → Certification Authority* → paremklikk *Certification Authority (Local)* → *Retarget Certification Authority* → `AD2` → `PERENIMI-CA` ees on roheline linnuke (teenus töötab). PKI tervis: `pkiview.msc`.
 
 ![Skeem · AD CS Configuration: Setup Type](joonised/18-skeem-adcs-setup-type.png)
 
@@ -85,7 +85,7 @@ CA nime ja serveri nime ei saa pärast paigaldust muuta. Vali CA nimi läbimõel
 #### Variant B: PowerShell
 
 ```powershell
-# CORE1-l, kontoga, mis on Enterprise Admins rühmas
+# AD2-l, kontoga, mis on Enterprise Admins rühmas
 Install-WindowsFeature ADCS-Cert-Authority -IncludeManagementTools
 Install-AdcsCertificationAuthority -CAType EnterpriseRootCA -CACommonName "PERENIMI-CA" `
   -CryptoProviderName "RSA#Microsoft Software Key Storage Provider" -KeyLength 4096 `
@@ -95,7 +95,7 @@ Install-AdcsCertificationAuthority -CAType EnterpriseRootCA -CACommonName "PEREN
 certutil -CAInfo
 Get-Service CertSvc
 
-# DC1-le haldusvahendid: certsrv.msc (CA), certtmpl.msc (mallid), pkiview.msc (PKI tervis)
+# AD1-le haldusvahendid: certsrv.msc (CA), certtmpl.msc (mallid), pkiview.msc (PKI tervis)
 Install-WindowsFeature RSAT-ADCS -IncludeAllSubFeature
 ```
 
@@ -103,24 +103,24 @@ Paigaldus avaldab juursertifikaadi AD konfiguratsioonipartitsiooni (*Certificati
 
 ### 18.5 Sertifikaadimall veebiserverile
 
-Vaikimisi *Web Server* malli ei muudeta, vaid tehakse sellest koopia (DC1-l `certtmpl.msc`):
+Vaikimisi *Web Server* malli ei muudeta, vaid tehakse sellest koopia (AD1-l `certtmpl.msc`):
 
 1. Paremklikk **Web Server** → *Duplicate Template*.
 2. *Compatibility*: Certification Authority **Windows Server 2016**, Certificate recipient **Windows 10 / Windows Server 2016**.
 3. *General*: Display name `PERENIMI Veebiserver` (malli nimi tekib automaatselt: `PERENIMIVeebiserver`), Validity **2 years**.
 4. *Cryptography*: Provider category *Key Storage Provider*, minimaalne võtme pikkus **2048**, algoritm RSA, räsi SHA256.
 5. *Subject Name*: **Supply in the request** (taotleja annab nime ja SAN-i ise).
-6. *Security*: lisa `DC1$` arvutikonto (või rühm `GG_Veebiserverid`, kuhu DC1 kuulub) õigustega **Read** ja **Enroll**.
+6. *Security*: lisa `AD1$` arvutikonto (või rühm `GG_Veebiserverid`, kuhu AD1 kuulub) õigustega **Read** ja **Enroll**.
 7. *Request Handling*: *Allow private key to be exported* – ainult kui sertifikaat tuleb teise serverisse kolida (muidu jäta välja).
-8. Avalda mall CA-s: `certsrv.msc` → ühenda CORE1 → *Certificate Templates* → paremklikk *New → Certificate Template to Issue* → `PERENIMI Veebiserver`. PowerShellis CORE1-l: `Add-CATemplate -Name "PERENIMIVeebiserver" -Force`.
+8. Avalda mall CA-s: `certsrv.msc` → ühenda AD2 → *Certificate Templates* → paremklikk *New → Certificate Template to Issue* → `PERENIMI Veebiserver`. PowerShellis AD2-l: `Add-CATemplate -Name "PERENIMIVeebiserver" -Force`.
 
 ![Skeem · Sertifikaadimall: Subject Name](joonised/18-skeem-mall-subject.png)
 
 *Skeem · Sertifikaadimall: Subject Name*
 
-![Skeem · Sertifikaadimall: Security (DC1$ Enroll)](joonised/18-skeem-mall-security.png)
+![Skeem · Sertifikaadimall: Security (AD1$ Enroll)](joonised/18-skeem-mall-security.png)
 
-*Skeem · Sertifikaadimall: Security (DC1$ Enroll)*
+*Skeem · Sertifikaadimall: Security (AD1$ Enroll)*
 
 ![Skeem · certsrv: Certificate Template to Issue](joonised/18-skeem-mall-avalda.png)
 
@@ -128,7 +128,7 @@ Vaikimisi *Web Server* malli ei muudeta, vaid tehakse sellest koopia (DC1-l `cer
 
 > **Turvamärkus:** malli puhul, kus nimi tuleb taotlusest (*Supply in the request*), võib taotleja küsida sertifikaati **mis tahes nimele**. Seetõttu anna *Enroll* õigus ainult veebiserveritele, mitte kõigile (nt *Domain Computers* või *Authenticated Users*). Liiga laialt lubatud mallid on tuntud AD rünnete (nn ESC1) allikas.
 
-### 18.6 Sertifikaadi taotlemine DC1-l
+### 18.6 Sertifikaadi taotlemine AD1-l
 
 GUI: `certlm.msc` (kohaliku arvuti sertifikaadid) → *Personal → Certificates* → paremklikk *All Tasks → Request New Certificate* → *Active Directory Enrollment Policy* → märgi `PERENIMI Veebiserver` → *More information is required...* →
 
@@ -194,7 +194,7 @@ Get-WebBinding -Name veeb
 ```powershell
 # WIN11-01: kas juur-CA on usaldatud?
 Get-ChildItem Cert:\LocalMachine\Root | Where-Object Subject -like '*PERENIMI-CA*'
-# Serveri sertifikaadi ahel ja tühistuskontroll (ekspordi sert DC1-lt veeb.cer failiks)
+# Serveri sertifikaadi ahel ja tühistuskontroll (ekspordi sert AD1-lt veeb.cer failiks)
 certutil -verify -urlfetch C:\Labor\veeb.cer
 # Kas HTTPS vastab?
 Invoke-WebRequest https://veeb.perenimi.local -UseBasicParsing | Select-Object StatusCode
@@ -203,8 +203,8 @@ Invoke-WebRequest https://veeb.perenimi.local -UseBasicParsing | Select-Object S
 | Sümptom | Põhjus ja lahendus |
 | --- | --- |
 | `NET::ERR_CERT_AUTHORITY_INVALID` | Klient ei usalda CA-d: arvuti pole domeenis, GPO pole värskendunud (`certutil -pulse`), või sertifikaat on iseallkirjastatud |
-| `NET::ERR_CERT_COMMON_NAME_INVALID` | Nimi puudub SAN-ist või avati vale nimega (nt `https://dc1...`) |
-| Mall ei ole taotlemisel näha | Mall pole CA-s avaldatud või DC1-l puudub *Enroll* õigus (arvuti grupimuudatus vajab taaskäivitust) |
+| `NET::ERR_CERT_COMMON_NAME_INVALID` | Nimi puudub SAN-ist või avati vale nimega (nt `https://ad1...`) |
+| Mall ei ole taotlemisel näha | Mall pole CA-s avaldatud või AD1-l puudub *Enroll* õigus (arvuti grupimuudatus vajab taaskäivitust) |
 | `certutil -verify` HTTP CDP viga | Vaikimisi HTTP CDP osutab CA veebikataloogile, mida pole paigaldatud; domeeniklient kasutab LDAP CDP-d. Tootmises avalda CRL HTTP-serveris |
 | Sait ei vasta 443 pordil | HTTPS sidumine puudub või tulemüür; `netsh http show sslcert` |
 
@@ -217,15 +217,15 @@ Invoke-WebRequest https://veeb.perenimi.local -UseBasicParsing | Select-Object S
 **Sammud:**
 
 1. Ava enne algust WIN11-01-l `https://veeb.perenimi.local` – ühendus ebaõnnestub (HTTPS sidumist pole). Pane see laboripäevikusse kirja.
-2. Paigalda CORE1-le AD CS ja seadista Enterprise Root CA `PERENIMI-CA` (18.4).
+2. Paigalda AD2-le AD CS ja seadista Enterprise Root CA `PERENIMI-CA` (18.4).
 3. WIN11-01: `gpupdate /force`, kontrolli, et `PERENIMI-CA` on *Trusted Root* hoidlas (`certlm.msc` või 18.8 käsk).
-4. DC1: paigalda `RSAT-ADCS`, loo mall `PERENIMI Veebiserver` (18.5) ja avalda see CA-s.
-5. DC1: taotle sertifikaat `veeb.perenimi.local` (GUI või `Get-Certificate`). Vaata `certlm.msc`-s sertifikaadi *Details* vahekaarti: *Subject Alternative Name*, *Enhanced Key Usage*, *Issuer*, kehtivus.
-6. CORE1: `certsrv.msc` → *Issued Certificates* – leia väljastatud sertifikaat.
+4. AD1: paigalda `RSAT-ADCS`, loo mall `PERENIMI Veebiserver` (18.5) ja avalda see CA-s.
+5. AD1: taotle sertifikaat `veeb.perenimi.local` (GUI või `Get-Certificate`). Vaata `certlm.msc`-s sertifikaadi *Details* vahekaarti: *Subject Alternative Name*, *Enhanced Key Usage*, *Issuer*, kehtivus.
+6. AD2: `certsrv.msc` → *Issued Certificates* – leia väljastatud sertifikaat.
 7. Lisa IIS-is HTTPS sidumine ja sertifikaat (18.7).
 8. WIN11-01: ava `https://veeb.perenimi.local` – lukk ilma hoiatuseta. Klõpsa lukul → vaata sertifikaadi ahelat (`PERENIMI-CA` → `veeb.perenimi.local`).
 9. Lisa HTTP → HTTPS suunamise reegel ja muuda WordPressi aadressid `https://`-ks. Kontrolli, et `http://veeb.perenimi.local` suunatakse HTTPS-ile.
-10. **Viga meelega:** ava `https://dc1.perenimi.local` (sama IP, kuid nimi pole SAN-is) – mis hoiatuse brauser annab ja miks?
+10. **Viga meelega:** ava `https://ad1.perenimi.local` (sama IP, kuid nimi pole SAN-is) – mis hoiatuse brauser annab ja miks?
 11. Lisa intraneti tsoon GPO-ga (16.7) ja kontrolli, et `https://veeb.perenimi.local/sisene` avaneb Kati jaoks ilma parooliküsimuseta.
 12. Ava `pkiview.msc` ja selgita, millised kirjed on rohelised ja miks HTTP CDP võib olla punane.
 

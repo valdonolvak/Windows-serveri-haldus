@@ -52,7 +52,7 @@ Oluline: domeeni kasutajate paroolipoliitika (pikkus, keerukus, vanus) saab keht
 | GPO nimi | Link | Seade (asukoht) |
 | --- | --- | --- |
 | `Default Domain Policy` (muuda) | Domeen | *Computer → Policies → Windows Settings → Security Settings → Account Policies*: min parool 12 märki, lukustus 10 vale katse järel 15 min |
-| `U_Draivid` | OU Kasutajad | *User → Preferences → Windows Settings → Drive Maps*: `H:` = `\\perenimi.local\Andmed\Kasutajad\%LogonUser% (vt ptk 15)`, `S:` = `\\core1\Osakonnad` |
+| `U_Draivid` | OU Kasutajad | *User → Preferences → Windows Settings → Drive Maps*: `H:` = `\\perenimi.local\Andmed\Kasutajad\%LogonUser% (vt ptk 15)`, `S:` = `\\ad2\Osakonnad` |
 | `U_Piirangud` | OU Kasutajad | *User → Policies → Administrative Templates → Control Panel*: *Prohibit access to Control Panel and PC settings* |
 | `U_Taust` | OU Kasutajad | *User → Policies → Admin Templates → Desktop → Desktop*: *Desktop Wallpaper* = `\\perenimi.local\NETLOGON\taust.jpg` |
 | `C_Tulemyyr` | OU Arvutid | *Computer → Policies → Windows Settings → Security Settings → Windows Defender Firewall*: domeeniprofiil sees, ICMP lubatud |
@@ -65,7 +65,7 @@ Oluline: domeeni kasutajate paroolipoliitika (pikkus, keerukus, vanus) saab keht
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1: *Server Manager → Tools → Group Policy Management* (`gpmc.msc`) → *Forest → Domains → perenimi.local*.
+1. AD1: *Server Manager → Tools → Group Policy Management* (`gpmc.msc`) → *Forest → Domains → perenimi.local*.
 2. **Loo GPO:** paremklikk *Group Policy Objects* → **New** → *Name* `U_Piirangud` → OK.
 3. **Seade:** paremklikk `U_Piirangud` → **Edit** → *User Configuration → Policies → Administrative Templates → Control Panel* → **Prohibit access to Control Panel and PC settings** → *Enabled* → OK. Kommentaari saab lisada redaktoris: paremklikk GPO nimel puu tipus → *Properties → Comment*. Sulge redaktor.
 4. **Lingi:** paremklikk OU-l *Labor → Kasutajad* → **Link an Existing GPO...** → `U_Piirangud` → OK.
@@ -123,16 +123,16 @@ Harjutused eeldavad, et labor 6 (peatükk 11) on tehtud: olemas on GPO-d `U_Piir
    `ProductType = 1` on tööjaam (2 = domeenikontroller, 3 = liikmesserver), versioon `10.0.22xxx` või `10.0.26xxx` on Windows 11.
 2. Loo GPO `C_Win11_Teade`: *Computer → Policies → Windows Settings → Security Settings → Local Policies → Security Options* → **Interactive logon: Message title for users attempting to log on** = `Labor`, **Message text...** = `Ainult õppetööks`.
 3. GPO vahekaart *Scope* → **WMI Filtering** → vali `Ainult_Win11_kliendid`. Lingi GPO domeenile (`perenimi.local`).
-4. Testimiseks katsu enne linkimist päringut kliendis: `Get-CimInstance -Query 'SELECT * FROM Win32_OperatingSystem WHERE Version LIKE "10.0.2%" AND ProductType = "1"'` tagastab rea, DC1-l mitte midagi.
+4. Testimiseks katsu enne linkimist päringut kliendis: `Get-CimInstance -Query 'SELECT * FROM Win32_OperatingSystem WHERE Version LIKE "10.0.2%" AND ProductType = "1"'` tagastab rea, AD1-l mitte midagi.
 
-**Kontroll:** WIN11-01 sisselogimisel kuvatakse teade. DC1-l `gpresult /r /scope computer` → `C_Win11_Teade` on all *The following GPOs were not applied because they were filtered out*, põhjus **Denied (WMI Filter)**. Lõpus eemalda link domeenilt.
+**Kontroll:** WIN11-01 sisselogimisel kuvatakse teade. AD1-l `gpresult /r /scope computer` → `C_Win11_Teade` on all *The following GPOs were not applied because they were filtered out*, põhjus **Denied (WMI Filter)**. Lõpus eemalda link domeenilt.
 
 #### Harjutus 3. Item-level targeting: draiv ainult ühele rühmale
 
-Eeldab laborit 7 (jagamine `\\core1\Osakonnad`).
+Eeldab laborit 7 (jagamine `\\ad2\Osakonnad`).
 
 1. Ava GPO `U_Draivid` (peatükk 7.4) → *User → Preferences → Windows Settings → Drive Maps* → *New → Mapped Drive*.
-2. *Action* **Update**, *Location* `\\core1\Osakonnad\Raamatupidamine`, *Drive Letter* **R:**, *Label as* `Raamatupidamine`.
+2. *Action* **Update**, *Location* `\\ad2\Osakonnad\Raamatupidamine`, *Drive Letter* **R:**, *Label as* `Raamatupidamine`.
 3. Vahekaart **Common** → märgi **Item-level targeting** → *Targeting...* → *New Item* → **Security Group** → `PERENIMI\GG_Raamatupidamine`, *User in group* → OK. Märgi ka **Remove this item when it is no longer applied**.
 
 **Kontroll:** `mari.maasikas` (Raamatupidamine) näeb sisselogimisel ketast `R:`, `liis.lepp` ei näe. Eemalda Mari rühmast, logi ta välja ja sisse – ketas kaob. Pane Mari rühma tagasi.

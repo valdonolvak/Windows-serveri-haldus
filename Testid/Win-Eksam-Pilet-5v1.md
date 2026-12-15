@@ -6,7 +6,7 @@
 .SYNOPSIS
     Täielik Windows Serveri auditi skript vastavalt 20-punktisele hindamiskriteeriumile (PILET 5 - WDS).
     Sisaldab AD kasutajate punktiga nimede toetust, WDS failide ja registri süvakontrolli ning Unattend XML analüüsi.
-    Käivitada DC1 serveris Domain Admin õigustes.
+    Käivitada AD1 serveris Domain Admin õigustes.
 #>
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -180,27 +180,27 @@ function Check-GPOSettings {
 # PÕHIOSA (12 punkti kokku)
 # ====================================================================
 
-# 1. DC1 nimi
+# 1. AD1 nimi
 $ComputerName = $env:COMPUTERNAME
-$dc1NameStatus = ($ComputerName -eq "DC1")
-Add-Result "Muuta WinServer2022 masin nimi DC1" "Masina nimi on DC1" "Tuvastatud: $ComputerName" $dc1NameStatus 0.5
+$ad1NameStatus = ($ComputerName -eq "AD1")
+Add-Result "Muuta WinServer2022 masin nimi AD1" "Masina nimi on AD1" "Tuvastatud: $ComputerName" $ad1NameStatus 0.5
 
-# 2. DC1 IP
-$DC1IP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -eq "Manual" -and $_.InterfaceAlias -notmatch "Loopback" }).IPAddress
-$dc1IpStatus = ($DC1IP.Count -gt 0)
-Add-Result "Anna DC1 serverile staatiline IP-aadress" "Manuaalne IPv4 seadistus" ("IP: " + ($DC1IP -join ", ")) $dc1IpStatus 0.5
+# 2. AD1 IP
+$AD1IP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -eq "Manual" -and $_.InterfaceAlias -notmatch "Loopback" }).IPAddress
+$ad1IpStatus = ($AD1IP.Count -gt 0)
+Add-Result "Anna AD1 serverile staatiline IP-aadress" "Manuaalne IPv4 seadistus" ("IP: " + ($AD1IP -join ", ")) $ad1IpStatus 0.5
 
 # 3. AD Roll
 $Domain = Get-ADDomain
 $adStatus = ($Domain.DNSRoot -eq $ExpectedDomain)
-Add-Result "Seadista DC1 serverile Acitve Directory domeeni teenused domeeni $ExpectedDomain tarvis" "Domeen $ExpectedDomain" "Tuvastatud: $($Domain.DNSRoot)" $adStatus 1.0
+Add-Result "Seadista AD1 serverile Acitve Directory domeeni teenused domeeni $ExpectedDomain tarvis" "Domeen $ExpectedDomain" "Tuvastatud: $($Domain.DNSRoot)" $adStatus 1.0
 
 # 4. DNS Roll
 $DNSRole = Get-WindowsFeature -Name DNS -ErrorAction SilentlyContinue
 $DNSService = Get-Service -Name DNS -ErrorAction SilentlyContinue
 $dnsStatus = ($DNSRole.Installed -eq $true -or $DNSService -ne $null)
 $dnsLeitudText = if ($DNSRole) { $($DNSRole.InstallState) } elseif ($DNSService) { "Teenus töötab ($($DNSService.Status))" } else { "Puudu" }
-Add-Result "Seadista DC1 serverile DNS teenus" "DNS roll paigaldatud" "Roll: $dnsLeitudText" $dnsStatus 0.5
+Add-Result "Seadista AD1 serverile DNS teenus" "DNS roll paigaldatud" "Roll: $dnsLeitudText" $dnsStatus 0.5
 
 # 5. DC2 nimi
 $DC2 = Get-ADComputer -Filter "Name -eq 'DC2'" -Properties IPv4Address -ErrorAction SilentlyContinue
@@ -335,7 +335,7 @@ Add-Result "Domeeni on lisatud kasutaja haldur, kes on lisatud Domain Admins gru
 
 
 # 12. Klientmasin
-$AllComps = Get-ADComputer -Filter {Name -notlike "DC1" -and Name -notlike "DC2"} -Properties DistinguishedName -ErrorAction SilentlyContinue
+$AllComps = Get-ADComputer -Filter {Name -notlike "AD1" -and Name -notlike "DC2"} -Properties DistinguishedName -ErrorAction SilentlyContinue
 $compTasksMet = 0
 $compDetails = "<ul style='margin:0; padding-left:20px;'>"
 
@@ -359,7 +359,7 @@ Add-Result "Windows 11 klientmasin on lisatud domeeni ja pandud OU-sse Arvutid" 
 
 
 # 13. DNS Kirjed
-$DnsRecords = Get-DnsServerResourceRecord -ZoneName $ExpectedDomain -RRType A | Where-Object {$_.HostName -notmatch "@|gc|DomainDnsZones|ForestDnsZones|DC1|DC2"}
+$DnsRecords = Get-DnsServerResourceRecord -ZoneName $ExpectedDomain -RRType A | Where-Object {$_.HostName -notmatch "@|gc|DomainDnsZones|ForestDnsZones|AD1|DC2"}
 $dnsRecordsStatus = ($DnsRecords.Count -gt 0)
 Add-Result "DNS serveris on tehtud A-kirjed kõikide Linux serverite jaoks" "Vähemalt 1 manuaalne A-kirje" "$($DnsRecords.Count) tk leitud" $dnsRecordsStatus 1.0
 
@@ -448,7 +448,7 @@ $optStatus = [bool]$pxeStatus
 Add-Result "Tee AS oige DHCP serveris WDS jaoks vajalikud seadistused" "WDS optionid (60/66/67) seadistatud" "Seadistatud: $(if($optStatus){'Jah'}else{'Ei'})" $optStatus 1.0
 
 # 21. OS paigaldus üle võrgu (2p) - Arvutite AD ja DHCP kontroll
-$AdKliendid = Get-ADComputer -Filter {Name -notlike "*DC1*" -and Name -notlike "*DC2*"} -ErrorAction SilentlyContinue
+$AdKliendid = Get-ADComputer -Filter {Name -notlike "*AD1*" -and Name -notlike "*DC2*"} -ErrorAction SilentlyContinue
 $wdsDhcpScope = Get-DhcpServerv4Scope -ErrorAction SilentlyContinue | Select-Object -First 1
 $wdsDhcpLeases = if ($wdsDhcpScope) { Get-DhcpServerv4Lease -ScopeId $wdsDhcpScope.ScopeId -ErrorAction SilentlyContinue } else { @() }
 

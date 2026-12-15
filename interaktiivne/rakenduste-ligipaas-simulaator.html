@@ -82,7 +82,7 @@ code{font-family:var(--mono);font-size:.92em;background:var(--bg);border:1px sol
 <body>
 <div class="wrap"><p style="margin:0 0 6px;font-size:14px"><a href="../" style="color:inherit">← Õppematerjali sisukord</a> · <a href="index.html" style="color:inherit">Kõik simulaatorid</a> · <a href="https://github.com/valdonolvak/Windows-serveri-haldus/blob/main/peatykid/16-rakenduste-ligipaas-ad-ruhmadega.md" style="color:inherit">Peatükk 16</a></p>
 <h1>Rakenduste ligipääs AD rühmade järgi – simulaator</h1>
-<p class="lead">Vasakul on <b>Active Directory</b> (DC1): kasutajad, rollirühmad <code>GG_</code> ja rakendusrühmad <code>DL_APP_</code> (AGDLP). Paremal on tööjaam <b>WIN11-01</b>: logi sisse, käivita programme, ava otseteid ja rakendust Laoseis. Muuda rühmaliikmesusi ja seadeid ning vaata, mis muutub – ja <b>millal</b>: tööjaam näeb muudatust alles siis, kui kasutaja logib uuesti sisse, sest rühmad kirjutatakse sisselogimisel tema juurdepääsuloale (<i>access token</i>).</p>
+<p class="lead">Vasakul on <b>Active Directory</b> (AD1): kasutajad, rollirühmad <code>GG_</code> ja rakendusrühmad <code>DL_APP_</code> (AGDLP). Paremal on tööjaam <b>WIN11-01</b>: logi sisse, käivita programme, ava otseteid ja rakendust Laoseis. Muuda rühmaliikmesusi ja seadeid ning vaata, mis muutub – ja <b>millal</b>: tööjaam näeb muudatust alles siis, kui kasutaja logib uuesti sisse, sest rühmad kirjutatakse sisselogimisel tema juurdepääsuloale (<i>access token</i>).</p>
 
 <div class="tabs" id="tabs"><button class="on" data-t="sim">Simulaator</button><button data-t="quiz">Ülesanded (8)</button></div>
 
@@ -90,7 +90,7 @@ code{font-family:var(--mono);font-size:.92em;background:var(--bg);border:1px sol
 <div class="grid3">
  <div class="stack">
   <div class="card">
-   <h2>Active Directory (DC1)</h2>
+   <h2>Active Directory (AD1)</h2>
    <div id="agdlp"></div>
    <p class="legend">Paks joon = valitud kasutaja tee tokenis. Kollane katkendjoon = AD-s juba olemas, aga kasutaja tokenis veel mitte (ootab uut sisselogimist). Hall = tee, mis seda kasutajat ei puuduta.</p>
    <div class="lbl">Kasutajad rollirühmades (A → G)</div>
@@ -181,7 +181,7 @@ function renderEv(){const e=document.getElementById('ev');e.innerHTML=EV.slice(-
 function logon(u){
  PC.user=u;PC.win=null;PC.tok[u]=adGroups(u);
  hd(`${new Date().toLocaleTimeString('et-EE')} · ${USERS[u].n} logib sisse`);
- ev('info',`DC1 väljastab Kerberose pileti; PAC-is on rühmad: <code>${[...PC.tok[u]].filter(g=>g!=='Domain Users').join('</code>, <code>')}</code>. Nende põhjal luuakse juurdepääsuluba.`);
+ ev('info',`AD1 väljastab Kerberose pileti; PAC-is on rühmad: <code>${[...PC.tok[u]].filter(g=>g!=='Domain Users').join('</code>, <code>')}</code>. Nende põhjal luuakse juurdepääsuluba.`);
  applySoftware(u,true);applyShortcuts(u);
  draw();
 }
@@ -327,8 +327,8 @@ function drawMatrix(){
  h=`<thead><tr><th>Rakendusrühm</th>${GG.map(g=>`<th><span>${g}</span></th>`).join('')}</tr></thead><tbody>`;
  for(const d of DL)h+=`<tr><td><code>${d.id}</code></td>${GG.map(g=>`<td><input type="checkbox" data-d="${d.id}" data-g="${g}" ${AD.gd[d.id].includes(g)?'checked':''}></td>`).join('')}</tr>`;
  document.getElementById('mxG').innerHTML=h+'</tbody>';
- document.querySelectorAll('#mxU input').forEach(c=>c.onchange=()=>{const a=AD.ug[c.dataset.u];c.checked?a.push(c.dataset.g):a.splice(a.indexOf(c.dataset.g),1);hd('DC1: muudatus AD-s');ev('info',`${c.checked?'Add':'Remove'}-ADGroupMember ${c.dataset.g} -Members ${USERS[c.dataset.u].n}`);draw();});
- document.querySelectorAll('#mxG input').forEach(c=>c.onchange=()=>{const a=AD.gd[c.dataset.d];c.checked?a.push(c.dataset.g):a.splice(a.indexOf(c.dataset.g),1);hd('DC1: muudatus AD-s');ev('info',`${c.checked?'Add':'Remove'}-ADGroupMember ${c.dataset.d} -Members ${c.dataset.g}`);draw();});
+ document.querySelectorAll('#mxU input').forEach(c=>c.onchange=()=>{const a=AD.ug[c.dataset.u];c.checked?a.push(c.dataset.g):a.splice(a.indexOf(c.dataset.g),1);hd('AD1: muudatus AD-s');ev('info',`${c.checked?'Add':'Remove'}-ADGroupMember ${c.dataset.g} -Members ${USERS[c.dataset.u].n}`);draw();});
+ document.querySelectorAll('#mxG input').forEach(c=>c.onchange=()=>{const a=AD.gd[c.dataset.d];c.checked?a.push(c.dataset.g):a.splice(a.indexOf(c.dataset.g),1);hd('AD1: muudatus AD-s');ev('info',`${c.checked?'Add':'Remove'}-ADGroupMember ${c.dataset.d} -Members ${c.dataset.g}`);draw();});
 }
 function drawOpts(){
  const cb=(k,t)=>`<label><input type="checkbox" data-o="${k}" ${OPT[k]?'checked':''}><span>${t}</span></label>`;

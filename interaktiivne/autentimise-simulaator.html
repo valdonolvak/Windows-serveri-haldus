@@ -89,10 +89,10 @@ table.perm td,table.perm th{border-bottom:1px solid var(--line);padding:5px 6px;
 /* ---------- Andmed ---------- */
 const ACTORS=[
  {id:'K',name:'WIN11-02',sub:'klient'},
- {id:'N',name:'DNS',sub:'DC1/CORE1'},
- {id:'D',name:'DC1',sub:'KDC · LDAP · Netlogon'},
+ {id:'N',name:'DNS',sub:'AD1/AD2'},
+ {id:'D',name:'AD1',sub:'KDC · LDAP · Netlogon'},
  {id:'S',name:'SYSVOL',sub:'\\\\perenimi.local'},
- {id:'F',name:'CORE1',sub:'failiserver'}
+ {id:'F',name:'AD2',sub:'failiserver'}
 ];
 const USERS={
  mari:{name:'mari.maasikas',full:'Mari Maasikas',role:'GG_Raamatupidamine',sid:'S-1-5-21-…-1104',
@@ -138,7 +138,7 @@ function steps(sc,u,f){
    text:'Klient küsib DNS-ilt SRV-kirjet, mis ütleb, millised serverid on domeeni perenimi.local domeenikontrollerid.',
    checks:['Kas kliendi DNS-server tunneb tsooni perenimi.local?'],
    fail:f.dns&&{msg:'8.8.8.8 ei tea sisevõrgu domeenist midagi: SRV-kirjet ei leita.',user:sc==='join'?'„An Active Directory Domain Controller (AD DC) for the domain perenimi.local could not be contacted.“':'Domeenikontrollerit ei leita.',where:'nslookup -type=SRV _ldap._tcp.dc._msdcs.perenimi.local; ipconfig /all'}};
- const srvAns={a:'N',b:'K',short:'dc1, core1 (A-kirjed)',title:'DNS vastab',text:'DNS tagastab DC-de nimed, pordid (LDAP 389, Kerberos 88) ja IP-aadressid.',creates:['DC asukoht teada: dc1.perenimi.local 192.168.10.10']};
+ const srvAns={a:'N',b:'K',short:'ad1, ad2 (A-kirjed)',title:'DNS vastab',text:'DNS tagastab DC-de nimed, pordid (LDAP 389, Kerberos 88) ja IP-aadressid.',creates:['DC asukoht teada: ad1.perenimi.local 192.168.10.10']};
  const ldapPing={a:'K',b:'D',short:'LDAP ping (CLDAP UDP 389)',title:'DC lokaator (LDAP ping)',text:'Klient kontrollib, et DC vastab, ja saab teada oma saidi ning domeeni GUID-i. Windows valib edaspidi oma saidi DC.',creates:['Sait: Default-First-Site-Name']};
  const skew=(who)=>f.clock&&{msg:`Kerberos lubab kuni 5 min kellaaja erinevust. Kliendi kell on 10 min ees, ajatempel lükatakse tagasi (KRB_AP_ERR_SKEW).`,user:who,where:'w32tm /query /status; System logi, allikas Kerberos/Time-Service'};
 
@@ -171,10 +171,10 @@ function steps(sc,u,f){
      ||skew('Arvuti ei saa domeeni piletit; hiljem kasutaja sisselogimine ebaõnnestub.')};
  const compASrep={a:'D',b:'K',short:'AS-REP: arvuti TGT',title:'Arvuti saab TGT',text:'KDC kontrollis arvuti identiteeti ja annab talle piletiandmise pileti (TGT, Ticket Granting Ticket), kehtivus vaikimisi 10 h.',state:s=>{s.tickets.push('krbtgt/PERENIMI.LOCAL  (WIN11-02$)')},creates:['TGT arvutile']};
  const netlogon={a:'K',b:'D',short:'Netlogon turvakanal (RPC)',title:'Turvakanal (secure channel)',
-   text:'Netlogon teenus loob DC-ga turvakanali, kasutades sama arvutikonto parooli. Selle kanali kaudu kontrollib DC hiljem näiteks NTLM-sisselogimisi.',state:s=>{s.trust='OK – turvakanal DC1-ga avatud'},creates:['Turvakanal: \\\\dc1.perenimi.local']};
+   text:'Netlogon teenus loob DC-ga turvakanali, kasutades sama arvutikonto parooli. Selle kanali kaudu kontrollib DC hiljem näiteks NTLM-sisselogimisi.',state:s=>{s.trust='OK – turvakanal AD1-ga avatud'},creates:['Turvakanal: \\\\ad1.perenimi.local']};
 
  if(sc==='boot') return [srv,srvAns,ldapPing,compAS,compASrep,netlogon,
-  {a:'K',b:'D',short:'TGS-REQ ldap/dc1, cifs/dc1',title:'Teenusepiletid',text:'TGT-ga küsib arvuti teenusepiletid LDAP-i ja SMB (SYSVOL) jaoks. Parooli enam ei kasutata – ainult pileteid.',state:s=>{s.tickets.push('ldap/dc1.perenimi.local','cifs/dc1.perenimi.local')}},
+  {a:'K',b:'D',short:'TGS-REQ ldap/ad1, cifs/ad1',title:'Teenusepiletid',text:'TGT-ga küsib arvuti teenusepiletid LDAP-i ja SMB (SYSVOL) jaoks. Parooli enam ei kasutata – ainult pileteid.',state:s=>{s.tickets.push('ldap/ad1.perenimi.local','cifs/ad1.perenimi.local')}},
   {a:'K',b:'D',short:'LDAP: mis GPO-d kehtivad arvutile?',title:'GPO-de nimekiri arvutile',
    text:'Klient küsib AD-st, millised GPO-d on lingitud saidile, domeenile ja arvuti OU-dele (OU=Arvutid). Turvafiltrit kontrollitakse ARVUTIKONTO rühmade järgi (nt GG_WSUS_Tootmine).',
    checks:['Link lubatud?','Arvutikontol Read + Apply group policy?','WMI-filter?'],
@@ -225,21 +225,21 @@ function steps(sc,u,f){
   {a:'K',b:'K',short:'avab \\\\perenimi.local\\Andmed\\…',title:'Kasutaja avab kausta',
    text:`${U.full} avab \\\\perenimi.local\\Andmed\\Osakonnad\\Raamatupidamine\\eelarve.xlsx ja proovib selle salvestada.`,
    state:s=>{s.comp='WIN11-02$ (usaldatud)';s.trust='OK';s.tickets.push(`krbtgt/PERENIMI.LOCAL  (${U.name})`);s.pac=U.groups.slice();s.token=true}},
-  {a:'K',b:'D',short:'DFS viide (referral)',title:'DFS: kus kaust tegelikult asub?',text:'Nimeruumiserver vastab: Osakonnad → \\\\core1.perenimi.local\\Osakonnad (eelistatud sihtmärk).',creates:['Sihtmärk: core1.perenimi.local']},
-  {a:'K',b:'D',short:'TGS-REQ cifs/core1 (TCP 88)',title:'Teenusepilet failiserverile',
-   text:'Klient esitab oma TGT ja küsib teenusepileti teenusele cifs/core1.perenimi.local. KDC kopeerib PAC-i (rühmad) teenusepiletisse ja krüpteerib pileti CORE1 arvutikonto parooliga.',
+  {a:'K',b:'D',short:'DFS viide (referral)',title:'DFS: kus kaust tegelikult asub?',text:'Nimeruumiserver vastab: Osakonnad → \\\\ad2.perenimi.local\\Osakonnad (eelistatud sihtmärk).',creates:['Sihtmärk: ad2.perenimi.local']},
+  {a:'K',b:'D',short:'TGS-REQ cifs/ad2 (TCP 88)',title:'Teenusepilet failiserverile',
+   text:'Klient esitab oma TGT ja küsib teenusepileti teenusele cifs/ad2.perenimi.local. KDC kopeerib PAC-i (rühmad) teenusepiletisse ja krüpteerib pileti AD2 arvutikonto parooliga.',
    fail:skew('Võrgukettad ei avane: „The system cannot contact a domain controller to service the authentication request“ või paroolipäring.'),
-   state:s=>{s.tickets.push('cifs/core1.perenimi.local')}},
+   state:s=>{s.tickets.push('cifs/ad2.perenimi.local')}},
   {a:'K',b:'F',short:'SMB Session Setup + pilet (TCP 445)',title:'Pilet failiserverile',
-   text:'Klient saadab pileti CORE1-le. CORE1 avab selle OMA arvutikonto võtmega (CORE1 peab olema domeenis usaldatud) ja loeb PAC-ist kasutaja rühmad. CORE1 ei pea DC-lt parooli küsima – autentimine on juba tehtud.',
-   checks:['Kas pilet on kehtiv ja CORE1 jaoks krüpteeritud?','Kas kellaajad klapivad?'],
-   fail:f.trust&&{msg:'CORE1 arvutikonto parool ei klapi AD-ga: CORE1 ei suuda piletit avada (KRB_AP_ERR_MODIFIED).',user:'Jagamine ei avane / küsitakse parooli.',where:'CORE1: Test-ComputerSecureChannel -Repair'},
-   creates:['CORE1-s tekib kasutaja võrgutoken (rühmad PAC-ist)']},
+   text:'Klient saadab pileti AD2-le. AD2 avab selle OMA arvutikonto võtmega (AD2 peab olema domeenis usaldatud) ja loeb PAC-ist kasutaja rühmad. AD2 ei pea DC-lt parooli küsima – autentimine on juba tehtud.',
+   checks:['Kas pilet on kehtiv ja AD2 jaoks krüpteeritud?','Kas kellaajad klapivad?'],
+   fail:f.trust&&{msg:'AD2 arvutikonto parool ei klapi AD-ga: AD2 ei suuda piletit avada (KRB_AP_ERR_MODIFIED).',user:'Jagamine ei avane / küsitakse parooli.',where:'AD2: Test-ComputerSecureChannel -Repair'},
+   creates:['AD2-s tekib kasutaja võrgutoken (rühmad PAC-ist)']},
   {a:'F',b:'F',short:'1) jagamisõigused',title:'Autoriseerimine, samm 1: jagamisõigused',
    text:'Jagamise „Osakonnad“ õigused: Authenticated Users – Change, Domain Admins – Full. Kasutaja on Authenticated Users.',
    checks:['Kas tokenis on SID, millele jagamine lubab ligipääsu?'],creates:['Jagamisõigus: '+U.share]},
   {a:'F',b:'F',short:'2) ABE – kas kausta näidatakse?',title:'Access-Based Enumeration',
-   text:'Kausta sisu loetlemisel näitab CORE1 ainult neid alamkaustu, millele kasutajal on vähemalt lugemisõigus.',
+   text:'Kausta sisu loetlemisel näitab AD2 ainult neid alamkaustu, millele kasutajal on vähemalt lugemisõigus.',
    checks:['Kas kasutajal on Raamatupidamine kaustal Read?'],
    fail:!U.abe&&{msg:'Kati tokenis pole ühtegi SID-i, millele Raamatupidamise kaust lubab ligipääsu. ABE peidab kausta; otse teed sisestades tuleb „Access is denied“.',user:'Kausta pole nimekirjas; otsetee annab „You don\'t have permission to access…“',where:'Kausta Properties → Security → Advanced → Effective Access → kati.karu'},
    creates:['Kaust on nähtav']},

@@ -43,7 +43,7 @@ Tähtis: **ainult PDC emulaator** seadistatakse välise NTP-serveri järgi. Kõi
    - **Enable Windows NTP Server** → *Enabled* → sulge redaktor.
 4. Vali `C_PDC_Aeg` → vahekaart *Scope* → *WMI Filtering* → vali `PDC-emulaator`.
 5. **Lingi:** paremklikk OU-l *Domain Controllers* → *Link an Existing GPO...* → `C_PDC_Aeg`.
-6. **CORE1 ja liikmed:** midagi muuta pole vaja – nad kasutavad vaikimisi domeenihierarhiat (*NT5DS*).
+6. **AD2 ja liikmed:** midagi muuta pole vaja – nad kasutavad vaikimisi domeenihierarhiat (*NT5DS*).
 7. Kontroll: *Event Viewer → Windows Logs → System*, allikas **Time-Service** (sündmus 35/37). Ajaallika nägemiseks on siiski kiireim `w32tm /query /source` – see on ainult kontroll, mitte seadistus.
 
 #### Variant B: PowerShell / w32tm
@@ -52,12 +52,12 @@ Tähtis: **ainult PDC emulaator** seadistatakse välise NTP-serveri järgi. Kõi
 # Kes on PDC emulaator?
 Get-ADDomain | Select-Object PDCEmulator
 
-# DC1 (PDC emulaator): välised NTP-serverid ja usaldusväärne ajaallikas
+# AD1 (PDC emulaator): välised NTP-serverid ja usaldusväärne ajaallikas
 w32tm /config /manualpeerlist:"0.ee.pool.ntp.org,0x8 1.ee.pool.ntp.org,0x8" /syncfromflags:manual /reliable:yes /update
 Restart-Service w32time
 w32tm /resync /rediscover
 
-# CORE1 ja kõik liikmed: domeenihierarhia (vaikimisi, siin kinnitame)
+# AD2 ja kõik liikmed: domeenihierarhia (vaikimisi, siin kinnitame)
 w32tm /config /syncfromflags:domhier /update
 Restart-Service w32time
 w32tm /resync
@@ -67,7 +67,7 @@ w32tm /query /source              # kust aeg tuleb
 w32tm /query /status              # stratum, viimane sünkroniseerimine
 w32tm /query /configuration       # Type: NTP või NT5DS
 w32tm /monitor                    # kõigi DC-de aeg ja nihe
-w32tm /stripchart /computer:dc1.perenimi.local /samples:5 /dataonly   # nihe sekundites
+w32tm /stripchart /computer:ad1.perenimi.local /samples:5 /dataonly   # nihe sekundites
 ```
 
 ### 19.4 Tõrkeotsing
@@ -88,15 +88,15 @@ Logid: *System* logi, allikas **Time-Service** (nt sündmus 35 = sünkroniseerib
 **Sammud:**
 
 1. Leia PDC emulaator (`Get-ADDomain`). Käivita igas masinas `w32tm /query /source` ja `w32tm /query /configuration` ning kirjuta tulemused tabelisse (masin, allikas, Type).
-2. Seadista DC1 (PDC) välise allika järgi (19.3). Kui laborist internetti pole, kasuta õpetaja antud NTP-serverit või jäta `manualpeerlist` tühjaks ja kasuta ainult `/reliable:yes`.
-3. Kontrolli, et CORE1 ja kliendid kasutavad `domhier`-i ja nende allikas on DC.
-4. Käivita DC1-l `w32tm /monitor` ja vaata kõigi DC-de nihet.
+2. Seadista AD1 (PDC) välise allika järgi (19.3). Kui laborist internetti pole, kasuta õpetaja antud NTP-serverit või jäta `manualpeerlist` tühjaks ja kasuta ainult `/reliable:yes`.
+3. Kontrolli, et AD2 ja kliendid kasutavad `domhier`-i ja nende allikas on DC.
+4. Käivita AD1-l `w32tm /monitor` ja vaata kõigi DC-de nihet.
 5. **Katse:** WIN11-02-l peata teenus `Stop-Service w32time` ja nihuta kella: `Set-Date (Get-Date).AddMinutes(10)`. Logi välja ja sisse domeenikasutajana ning ava `\\perenimi.local\Andmed`. Mis juhtub? Vaata `klist`.
 6. Käivita `Start-Service w32time; w32tm /resync /force` ja kontrolli, et kell ja ligipääs taastuvad.
-7. Loo GPO `C_PDC_Aeg` koos WMI-filtriga (19.3) ja eemalda DC1-lt käsitsi seadistus (`w32tm /config /syncfromflags:domhier /update`). Kontrolli pärast `gpupdate /force`-i, et DC1 on taas `Type NTP` – nüüd GPO kaudu.
+7. Loo GPO `C_PDC_Aeg` koos WMI-filtriga (19.3) ja eemalda AD1-lt käsitsi seadistus (`w32tm /config /syncfromflags:domhier /update`). Kontrolli pärast `gpupdate /force`-i, et AD1 on taas `Type NTP` – nüüd GPO kaudu.
 8. Leia System logist Time-Service sündmused.
 
-**Kontrollpunkt:** DC1 allikas on väline NTP-server (või kohalik usaldusväärne kell), kõigi teiste allikas on DC; `w32tm /monitor` näitab nihet alla ühe sekundi.
+**Kontrollpunkt:** AD1 allikas on väline NTP-server (või kohalik usaldusväärne kell), kõigi teiste allikas on DC; `w32tm /monitor` näitab nihet alla ühe sekundi.
 
 **Küsimused:**
 

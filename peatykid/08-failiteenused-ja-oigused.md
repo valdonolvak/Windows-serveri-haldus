@@ -1,6 +1,6 @@
 ## 8. Failiteenused ja õigused
 
-Failiserveri põhiprintsiip on **vähima õiguse põhimõte** (*least privilege*): igal kasutajal on täpselt need õigused, mida töö nõuab, ja õigused antakse rühmadele, mitte üksikutele kasutajatele. Laboris on failiserveriks CORE1, andmed asuvad eraldi kettal `F:` (mitte süsteemikettal).
+Failiserveri põhiprintsiip on **vähima õiguse põhimõte** (*least privilege*): igal kasutajal on täpselt need õigused, mida töö nõuab, ja õigused antakse rühmadele, mitte üksikutele kasutajatele. Laboris on failiserveriks AD2, andmed asuvad eraldi kettal `F:` (mitte süsteemikettal).
 
 ### 8.1 Kaks õiguste kihti
 
@@ -47,7 +47,7 @@ Kasu: kui uus raamatupidaja tuleb tööle, lisatakse ta ainult `GG_Raamatupidami
 
 ### 8.4 Laboris loodav kaustastruktuur
 
-| Kaust (CORE1) | Jagamine | NTFS-õigused |
+| Kaust (AD2) | Jagamine | NTFS-õigused |
 | --- | --- | --- |
 | `F:\Osakonnad` | `Osakonnad` (ABE sees) | Administrators: Full; Authenticated Users: Read & execute **ainult sellel kaustal** |
 | `F:\Osakonnad\Raamatupidamine` | — | `DL_Raamatupidamine_RW`: Modify; `DL_Raamatupidamine_R`: Read |
@@ -57,16 +57,16 @@ Kasu: kui uus raamatupidaja tuleb tööle, lisatakse ta ainult `GG_Raamatupidami
 
 Lisamärk `$` jagamise nime lõpus teeb jagamise sirvimisel nähtamatuks (nt `Kasutajad$`), kuid see **ei ole** turvameede – ligipääsu piiravad endiselt õigused.
 
-> **NB!** Allpool on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). CORE1 GUI-sammud tehakse DC1-st.
+> **NB!** Allpool on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). AD2 GUI-sammud tehakse AD1-st.
 
 #### Variant A: GUI (samm-sammult)
 
-1. **Failiserveri roll:** DC1 *Server Manager → Add Roles and Features* → server **CORE1** → *Server Roles → File and Storage Services → File and iSCSI Services* → märgi **File Server** → *Install*.
+1. **Failiserveri roll:** AD1 *Server Manager → Add Roles and Features* → server **AD2** → *Server Roles → File and Storage Services → File and iSCSI Services* → märgi **File Server** → *Install*.
 2. **Andmeketas F:** vt peatükk 3.6, Variant A.
-3. **Kaustad:** DC1 File Exploreris ava `\\CORE1\F$` ja loo kaustad `Osakonnad\Raamatupidamine`, `Osakonnad\IT` ja `Yldine`.
-4. **Jagamine Osakonnad:** *Server Manager → File and Storage Services → Shares* → *TASKS → New Share...* → **SMB Share – Quick** → server CORE1, **Type a custom path** `F:\Osakonnad` → *Share name* `Osakonnad` → *Other Settings*: märgi **Enable access-based enumeration** → *Permissions* → **Customize permissions...** → vahekaart *Share*: eemalda *Everyone*, lisa *Authenticated Users* (**Change**) ja *Domain Admins* (**Full Control**) → OK → *Create*.
+3. **Kaustad:** AD1 File Exploreris ava `\\AD2\F$` ja loo kaustad `Osakonnad\Raamatupidamine`, `Osakonnad\IT` ja `Yldine`.
+4. **Jagamine Osakonnad:** *Server Manager → File and Storage Services → Shares* → *TASKS → New Share...* → **SMB Share – Quick** → server AD2, **Type a custom path** `F:\Osakonnad` → *Share name* `Osakonnad` → *Other Settings*: märgi **Enable access-based enumeration** → *Permissions* → **Customize permissions...** → vahekaart *Share*: eemalda *Everyone*, lisa *Authenticated Users* (**Change**) ja *Domain Admins* (**Full Control**) → OK → *Create*.
 5. **Jagamine Yldine:** samamoodi tee `F:\Yldine`, nimi `Yldine` (ABE pole vaja).
-6. **NTFS-õigused:** ava `\\CORE1\F$\Osakonnad` → paremklikk `Raamatupidamine` → *Properties → Security → Edit... → Add...* → `DL_Raamatupidamine_RW` → märgi **Modify**; *Add...* → `DL_Raamatupidamine_R` → jäta **Read & execute** → OK. Kaustal `IT` lisa samamoodi `DL_IT_RW` (**Modify**).
+6. **NTFS-õigused:** ava `\\AD2\F$\Osakonnad` → paremklikk `Raamatupidamine` → *Properties → Security → Edit... → Add...* → `DL_Raamatupidamine_RW` → märgi **Modify**; *Add...* → `DL_Raamatupidamine_R` → jäta **Read & execute** → OK. Kaustal `IT` lisa samamoodi `DL_IT_RW` (**Modify**).
 7. Kontroll: *Security → Advanced* – veerus *Applies to* peab olema *This folder, subfolders and files*; vahekaart **Effective Access** näitab valitud kasutaja tegelikke õigusi.
 
 ![Skeem · NTFS-õigused: Permissions for Raamatupidamine](joonised/08-skeem-ntfs-oigused.png)
@@ -76,7 +76,7 @@ Lisamärk `$` jagamise nime lõpus teeb jagamise sirvimisel nähtamatuks (nt `Ka
 #### Variant B: PowerShell
 
 ```powershell
-# CORE1-l (või Invoke-Command kaudu)
+# AD2-l (või Invoke-Command kaudu)
 Install-WindowsFeature FS-FileServer -IncludeManagementTools
 
 # Andmeketas F:: initsialiseeri, partitsioneeri, vorminda

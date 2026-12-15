@@ -1,6 +1,6 @@
 ## 6. DHCP
 
-DHCP säästab administraatorit iga kliendi käsitsi seadistamisest ja väldib aadressikonflikte. Laboris jagab aadresse CORE1; DC1-l DHCP-d ei ole, et WDS ja DHCP ei konkureeriks samal serveril pordi 67 pärast (vt peatükk 9).
+DHCP säästab administraatorit iga kliendi käsitsi seadistamisest ja väldib aadressikonflikte. Laboris jagab aadresse AD2; AD1-l DHCP-d ei ole, et WDS ja DHCP ei konkureeriks samal serveril pordi 67 pärast (vt peatükk 9).
 
 ### 6.1 Kuidas aadress saadakse (DORA)
 
@@ -32,14 +32,14 @@ Valikuid saab seada kolmel tasandil: **serveri** (kehtib kõigile ulatustele), *
 
 ### 6.3 Paigaldus ja seadistus
 
-> **NB!** Allpool on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). DHCP paigaldatakse CORE1-le, GUI-sammud tehakse DC1-st.
+> **NB!** Allpool on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). DHCP paigaldatakse AD2-le, GUI-sammud tehakse AD1-st.
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 *Server Manager* → *Manage → Add Roles and Features* → server **CORE1** → *Server Roles*: **DHCP Server** → *Add Features* → *Install*.
+1. AD1 *Server Manager* → *Manage → Add Roles and Features* → server **AD2** → *Server Roles*: **DHCP Server** → *Add Features* → *Install*.
 2. Kollane lipp → **Complete DHCP configuration** → *Next* → *Authorization*: **Use the following user's credentials** (`PERENIMI\Administrator`) → *Commit* → *Close*. Viisard loob rühmad *DHCP Administrators* ja *DHCP Users*, autoriseerib serveri AD-s ja kaotab hoiatuse.
-3. *Tools → DHCP*. Kui CORE1 puudub: paremklikk *DHCP* → *Add Server...* → `core1.perenimi.local`.
-4. *core1 → IPv4* → paremklikk **New Scope...** → viisard:
+3. *Tools → DHCP*. Kui AD2 puudub: paremklikk *DHCP* → *Add Server...* → `ad2.perenimi.local`.
+4. *ad2 → IPv4* → paremklikk **New Scope...** → viisard:
    - *Name* `Labor-LAN`;
    - *IP Address Range*: `192.168.10.100` – `192.168.10.200`, *Length* 24 (mask `255.255.255.0`);
    - *Add Exclusions*: `192.168.10.100` – `192.168.10.109` → *Add*;
@@ -56,7 +56,7 @@ Valikuid saab seada kolmel tasandil: **serveri** (kehtib kõigile ulatustele), *
 #### Variant B: PowerShell
 
 ```powershell
-# Kas otse CORE1-l või DC1-st: Enter-PSSession CORE1
+# Kas otse AD2-l või AD1-st: Enter-PSSession AD2
 Install-WindowsFeature DHCP -IncludeManagementTools
 
 # Turvarühmad DHCP Administrators ja DHCP Users (GUI-s teeb seda post-install viisard)
@@ -64,7 +64,7 @@ netsh dhcp add securitygroups
 Restart-Service DHCPServer
 
 # Autoriseeri AD-s (vajab Enterprise Admins õigusi)
-Add-DhcpServerInDC -DnsName core1.perenimi.local -IPAddress 192.168.10.11
+Add-DhcpServerInDC -DnsName ad2.perenimi.local -IPAddress 192.168.10.11
 
 # Ümber Server Manageri hoiatuse "configuration required"
 Set-ItemProperty -Path HKLM:\SOFTWARE\Microsoft\ServerManager\Roles\12 -Name ConfigurationState -Value 2
@@ -95,7 +95,7 @@ DHCP-server võib klientide eest DNS-kirjeid registreerida (*DNS dynamic updates
 - **Load balance** – mõlemad serverid jagavad aadresse korraga (vaikimisi 50/50).
 - **Hot standby** – üks on aktiivne, teine ootel ja võtab üle, kui esimene kaob (sobib harukontorile).
 
-Laboris on see lisaülesanne (Labor 4, boonus), kui DC1-le paigaldada samuti DHCP. Sel juhul tuleb WDS-i jaoks teha erilised seaded (peatükk 9).
+Laboris on see lisaülesanne (Labor 4, boonus), kui AD1-le paigaldada samuti DHCP. Sel juhul tuleb WDS-i jaoks teha erilised seaded (peatükk 9).
 
 ### 6.6 Tüüpilised probleemid
 

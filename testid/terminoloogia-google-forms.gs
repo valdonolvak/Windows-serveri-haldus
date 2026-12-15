@@ -29,7 +29,7 @@ var PANK = [
 "term": "Server",
 "en": "server",
 "def": "Arvuti või tarkvara, mis pakub teenust teistele arvutitele (klientidele). „Server“ on roll, mitte riistvara tüüp: ka virtuaalmasin võib olla server.",
-"ex": "DC1 pakub DNS-i ja autentimist, CORE1 pakub DHCP-d ja failijagamist.",
+"ex": "AD1 pakub DNS-i ja autentimist, AD2 pakub DHCP-d ja failijagamist.",
 "cat": "Üldmõisted"
 },
 {
@@ -37,7 +37,7 @@ var PANK = [
 "term": "Klient",
 "en": "client",
 "def": "Arvuti või programm, mis kasutab serveri teenuseid.",
-"ex": "WIN11-01 küsib DHCP-st aadressi ja DC1-lt sisselogimise kinnitust.",
+"ex": "WIN11-01 küsib DHCP-st aadressi ja AD1-lt sisselogimise kinnitust.",
 "cat": "Üldmõisted"
 },
 {
@@ -77,7 +77,7 @@ var PANK = [
 "term": "Paigaldusvalik",
 "en": "installation option",
 "def": "Kas serveril on graafiline töölaud (Desktop Experience) või ainult käsurida (Server Core). Valik tehakse paigaldamisel; Server 2022 puhul hiljem vahetada ei saa.",
-"ex": "DC1 = Desktop Experience, CORE1 = Server Core.",
+"ex": "AD1 = Desktop Experience, AD2 = Server Core.",
 "cat": "Üldmõisted"
 },
 {
@@ -109,7 +109,7 @@ var PANK = [
 "term": "Kaughaldus",
 "en": "remote management",
 "def": "Serveri haldamine teisest arvutist võrgu kaudu, ilma serveri konsooli taga istumata.",
-"ex": "DC1-st CORE1 haldamine Server Manageri või Enter-PSSession abil.",
+"ex": "AD1-st AD2 haldamine Server Manageri või Enter-PSSession abil.",
 "cat": "Üldmõisted"
 },
 {
@@ -125,7 +125,7 @@ var PANK = [
 "term": "AD DS",
 "en": "Active Directory Domain Services",
 "def": "Windows Serveri roll, mis teeb serverist domeenikontrolleri ja pakub kataloogiteenust, autentimist (Kerberos/NTLM) ja poliitikate rakendamist.",
-"ex": "Paigaldatakse DC1-le ja CORE1-le.",
+"ex": "Paigaldatakse AD1-le ja AD2-le.",
 "cat": "Active Directory"
 },
 {
@@ -141,7 +141,7 @@ var PANK = [
 "term": "Domeenikontroller",
 "en": "domain controller, DC",
 "def": "Server, kus jookseb AD DS ja mis hoiab domeeni andmebaasi koopiat (NTDS.dit) ning kontrollib sisselogimisi.",
-"ex": "DC1 ja CORE1. Kaks DC-d = ühe rikke korral domeen töötab edasi.",
+"ex": "AD1 ja AD2. Kaks DC-d = ühe rikke korral domeen töötab edasi.",
 "cat": "Active Directory"
 },
 {
@@ -245,7 +245,7 @@ var PANK = [
 "term": "Replikatsioon",
 "en": "replication",
 "def": "AD muudatuste kopeerimine DC-de vahel, et kõigil oleks sama andmebaas. AD kasutab mitme ülemaga (multi-master) replikatsiooni.",
-"ex": "Kasutaja loomine DC1-l jõuab mõne sekundiga CORE1-le.",
+"ex": "Kasutaja loomine AD1-l jõuab mõne sekundiga AD2-le.",
 "cat": "Active Directory"
 },
 {
@@ -277,7 +277,7 @@ var PANK = [
 "term": "PDC Emulator",
 "en": "",
 "def": "FSMO roll, mis on domeeni ajaallikas, töötleb paroolimuudatusi kiiremini ja on GPO-de vaikimisi muutmiskoht.",
-"ex": "DC1.",
+"ex": "AD1.",
 "cat": "Active Directory"
 },
 {
@@ -341,7 +341,7 @@ var PANK = [
 "term": "DNS",
 "en": "Domain Name System",
 "def": "Nimelahendus: tõlgib nimed IP-aadressideks ja vastupidi. AD ei tööta ilma DNS-ita, sest kliendid leiavad DC-d DNS-i SRV-kirjete kaudu.",
-"ex": "dc1.perenimi.local → 192.168.10.10.",
+"ex": "ad1.perenimi.local → 192.168.10.10.",
 "cat": "Võrk ja nimelahendus"
 },
 {
@@ -373,7 +373,7 @@ var PANK = [
 "term": "FQDN",
 "en": "fully qualified domain name",
 "def": "Arvuti täielik DNS-nimi.",
-"ex": "core1.perenimi.local.",
+"ex": "ad2.perenimi.local.",
 "cat": "Võrk ja nimelahendus"
 },
 {
@@ -397,7 +397,7 @@ var PANK = [
 "term": "DHCP",
 "en": "Dynamic Host Configuration Protocol",
 "def": "Protokoll, mis jagab klientidele automaatselt IP-aadressi, maski, lüüsi, DNS-serverid jm.",
-"ex": "CORE1 jagab aadresse.",
+"ex": "AD2 jagab aadresse.",
 "cat": "Võrk ja nimelahendus"
 },
 {
@@ -581,7 +581,7 @@ var PANK = [
 "term": "Jagamisõigused",
 "en": "share permissions",
 "def": "Võrgujagamise õigused (Full, Change, Read). Kehtivad ainult võrgu kaudu ligipääsul.",
-"ex": "Jagamine \\\\core1\\Raamatupidamine.",
+"ex": "Jagamine \\\\ad2\\Raamatupidamine.",
 "cat": "Failiteenused ja õigused"
 },
 {
@@ -661,7 +661,7 @@ var PANK = [
 "term": "WDS",
 "en": "Windows Deployment Services",
 "def": "Serveri roll operatsioonisüsteemide paigaldamiseks üle võrgu. Pakub PXE-alglaadimist ja tõmmiste hoidlat. Osaliselt aegunud (deprecated).",
-"ex": "Paigaldatakse DC1-le.",
+"ex": "Paigaldatakse AD1-le.",
 "cat": "Paigaldus ja WDS"
 },
 {
@@ -725,7 +725,7 @@ var PANK = [
 "term": "Windows ADK",
 "en": "Assessment and Deployment Kit",
 "def": "Tööriistad (DISM, WSIM, copype) paigaldusmaterjalide loomiseks; WinPE on eraldi lisandmoodul.",
-"ex": "Paigaldatakse DC1-le.",
+"ex": "Paigaldatakse AD1-le.",
 "cat": "Paigaldus ja WDS"
 },
 {
@@ -773,7 +773,7 @@ var PANK = [
 "term": "WinRM / PowerShell Remoting",
 "en": "",
 "def": "Kaughalduse protokoll (HTTP 5985 / HTTPS 5986), millega PowerShell käivitab käske teistes masinates. Domeenis vaikimisi lubatud.",
-"ex": "Invoke-Command -ComputerName CORE1.",
+"ex": "Invoke-Command -ComputerName AD2.",
 "cat": "Haldus"
 },
 {
@@ -781,7 +781,7 @@ var PANK = [
 "term": "sconfig",
 "en": "",
 "def": "Server Core’i tekstipõhine seadistusmenüü (nimi, IP, domeen, uuendused, kaugtöölaud). Server 2022-s PowerShelli põhine.",
-"ex": "CORE1 esmane seadistus.",
+"ex": "AD2 esmane seadistus.",
 "cat": "Haldus"
 },
 {
