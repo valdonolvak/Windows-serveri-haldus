@@ -387,7 +387,12 @@ gpresult /r /scope user | Select-String 'U_Chrome'
 
    Muster `msedge*` hõlmab kõiki kolme faili (`msedge`, `msedgeupdate`, `msedgewebview2`).
 
-   **Kontroll:** GPO redaktoris on *Administrative Templates* all kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)**, **Microsoft Edge Update** ja **Microsoft Edge WebView2**.
+   **Kontroll:** GPO redaktoris on *Administrative Templates* all kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)** ja **Microsoft Edge WebView2**. Kaust **Microsoft Edge Update** on ainult *Computer Configuration* all, sest uuendused on arvutiseade.
+
+   ![Kuvatõmmis · GPO redaktor: User Configuration → Policies → Administrative Templates → Microsoft Edge ja selle alamkaustad](joonised/26-kuvatommis-edge-gpo-kaustad.png)
+
+   *Kuvatõmmis: GPO redaktor pärast mallide kopeerimist. Vasakul puus on **User Configuration → Policies → Administrative Templates: Policy definitions (ADMX files) retrieved from the central store** all uued kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)** ja **Microsoft Edge WebView2** (kaks Google'i kausta on labori 26A Chrome'i mallidest). Paremal on Microsoft Edge'i alamkaustad – need on järgmise tabeli veerus „Kaust”. Kui kausta nimes on „retrieved from the central store”, tulevad mallid keskhoidlast ja kopeerimine õnnestus. Kui Edge'i kaustu pole, sulge redaktor ja ava GPO uuesti.*
+
 2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Labor → Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
 
    | Kaust (*Microsoft Edge* all) | Seade | Väärtus | Poliitika nimi |
@@ -408,6 +413,12 @@ gpresult /r /scope user | Select-String 'U_Chrome'
    | *SmartScreen settings* | **Configure Microsoft Defender SmartScreen** | Enabled | `SmartScreenEnabled` |
    | *SmartScreen settings* | **Prevent bypassing Microsoft Defender SmartScreen prompts for sites** | Enabled | `PreventSmartScreenPromptOverride` |
    | *Extensions* | **Control which extensions cannot be installed** | Enabled → *Show...* → `*` | `ExtensionInstallBlocklist` |
+
+   **Kuidas tabelit lugeda:** veerg **Kaust** näitab, millise alamkausta all seade asub. Näiteks rida *Startup, home page and new tab page* tähendab: vasakul puus *User Configuration → Policies → Administrative Templates → Microsoft Edge* → kaust **Startup, home page and new tab page** (kaustad on tähestiku järjekorras, see kaust on loendi lõpus). Paremal kuvatakse selle kausta seaded. Ava seade topeltklikiga, vali **Enabled** või **Disabled** ja määra väärtus. Kui veerus on *Microsoft Edge* (juurkaust), asub seade otse kausta *Microsoft Edge* all (alamkaustade järel), mitte üheski alamkaustas.
+
+   ![Kuvatõmmis · kaust Startup, home page and new tab page ja selle seaded](joonised/26-kuvatommis-edge-startup-kaust.png)
+
+   *Kuvatõmmis: vasakul on valitud kaust **Startup, home page and new tab page**, paremal on selle 21 seadet. Siin on tabeli esimesed viis seadet: **Action to take on Microsoft Edge startup**, **Sites to open when the browser starts**, **Configure the home page URL**, **Set the new tab page as the home page** ja **Show Home button on toolbar**. Veerus State on Not configured seni, kuni seadet pole muudetud; pärast seadistamist on seal Enabled või Disabled. Seade Sites to open when the browser starts töötab ainult koos seadega Action to take on Microsoft Edge startup = Open a list of URLs.*
 
    Edge'i malli uuemates versioonides võib Microsoft seadeid kaustade vahel ümber tõsta. Kui seadet tabelis toodud kaustast ei leia, kasuta otsingut: GPO redaktori tööriistaribal lehtri ikoon (*Filter Options*) → **Enable Keyword Filters** → *Filter for word(s)* nt `sign-in` või `InPrivate`, *Within*: **Policy Setting Title** → OK. Seejärel ava *Microsoft Edge* all kaust **All Settings** – seal on näha ainult otsingule vastavad seaded. Filtri lülitad välja sama ikooniga.
 
