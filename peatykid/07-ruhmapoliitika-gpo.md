@@ -68,7 +68,7 @@ Oluline: domeeni kasutajate paroolipoliitika (pikkus, keerukus, vanus) saab keht
 1. AD1: *Server Manager → Tools → Group Policy Management* (`gpmc.msc`) → *Forest → Domains → perenimi.local*.
 2. **Loo GPO:** paremklikk *Group Policy Objects* → **New** → *Name* `U_Piirangud` → OK.
 3. **Seade:** paremklikk `U_Piirangud` → **Edit** → *User Configuration → Policies → Administrative Templates → Control Panel* → **Prohibit access to Control Panel and PC settings** → *Enabled* → OK. Kommentaari saab lisada redaktoris: paremklikk GPO nimel puu tipus → *Properties → Comment*. Sulge redaktor.
-4. **Lingi:** paremklikk OU-l *Labor → Kasutajad* → **Link an Existing GPO...** → `U_Piirangud` → OK.
+4. **Lingi:** paremklikk OU-l *Kasutajad* → **Link an Existing GPO...** → `U_Piirangud` → OK.
 5. **Pärimine:** vali OU *Kasutajad* → vahekaart **Group Policy Inheritance** näitab kõiki sinna mõjuvaid GPO-sid järjekorras.
 6. **Varundus:** paremklikk *Group Policy Objects* → **Back Up All...** → kaust `C:\GPO-varukoopia` → *Back Up*.
 7. **Aruanne:** vali GPO → vahekaart **Settings** (või paremklikk GPO → *Save Report...* → HTML).
@@ -81,11 +81,11 @@ Oluline: domeeni kasutajate paroolipoliitika (pikkus, keerukus, vanus) saab keht
 
 ```powershell
 New-GPO -Name "U_Piirangud" -Comment "Keelab juhtpaneeli tavakasutajatel"
-New-GPLink -Name "U_Piirangud" -Target "OU=Kasutajad,OU=Labor,DC=perenimi,DC=local"
+New-GPLink -Name "U_Piirangud" -Target "OU=Kasutajad,DC=perenimi,DC=local"
 Set-GPRegistryValue -Name "U_Piirangud" -Key "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" `
   -ValueName NoControlPanel -Type DWord -Value 1
 
-Get-GPInheritance -Target "OU=Kasutajad,OU=Labor,DC=perenimi,DC=local"   # mis sinna päritakse
+Get-GPInheritance -Target "OU=Kasutajad,DC=perenimi,DC=local"   # mis sinna päritakse
 Backup-GPO -All -Path C:\GPO-varukoopia                                # varunda kõik GPO-d
 Get-GPOReport -Name "U_Piirangud" -ReportType Html -Path C:\aruanne.html
 ```
@@ -105,7 +105,7 @@ Harjutused eeldavad, et labor 6 (peatükk 11) on tehtud: olemas on GPO-d `U_Piir
 
 #### Harjutus 1. Block Inheritance ja Enforced
 
-1. Loo OU `Labor → Kasutajad → Praktikandid` ja loo sinna kasutaja `pille.praktikant`.
+1. Loo OU `Kasutajad → Praktikandid` ja loo sinna kasutaja `pille.praktikant`.
 2. Paremklikk OU-l `Praktikandid` → **Block Inheritance**. OU ikoonile ilmub sinine hüüumärk.
 3. Logi WIN11-02-sse sisse kui `pille.praktikant`. Juhtpaneel avaneb, sest `U_Piirangud` on lingitud OU-le `Kasutajad` ja blokeeritud OU seda ei päri.
 4. GPMC-s paremklikk `U_Piirangud` lingil OU `Kasutajad` all → **Enforced**. Logi Pille välja ja uuesti sisse (`gpupdate /force` enne väljalogimist).
@@ -141,7 +141,7 @@ Eeldab laborit 7 (jagamine `\\ad2\Osakonnad`).
 
 Klassiarvutis peavad kõik kasutajad, ka IT, saama samad piirangud – olenemata sellest, mis OU-s nende konto asub.
 
-1. Loo OU `Labor → Arvutid → Klass` ja tõsta sinna WIN11-02. Taaskäivita WIN11-02.
+1. Loo OU `Arvutid → Klass` ja tõsta sinna WIN11-02. Taaskäivita WIN11-02.
 2. Loo GPO `C_Klass_Loopback` ja lingi OU-le `Klass`:
    - *Computer → Policies → Administrative Templates → System → Group Policy* → **Configure user Group Policy loopback processing mode** = *Enabled*, *Mode*: **Replace**.
    - *User → Policies → Administrative Templates → Start Menu and Taskbar* → **Remove Run menu from Start Menu** = *Enabled*.
@@ -162,7 +162,7 @@ Klassiarvutis peavad kõik kasutajad, ka IT, saama samad piirangud – olenemata
 
 #### Harjutus 6. Group Policy Modeling ja Results
 
-1. GPMC → **Group Policy Modeling** → paremklikk → *Group Policy Modeling Wizard...* → *User information*: `liis.lepp`, *Computer information*: konteiner `Labor/Arvutid` → läbi viisardi → *Finish*.
+1. GPMC → **Group Policy Modeling** → paremklikk → *Group Policy Modeling Wizard...* → *User information*: `liis.lepp`, *Computer information*: konteiner `Arvutid` → läbi viisardi → *Finish*.
 2. Vaata vahekaarti *Details* → *User Configuration → Group Policy Objects → Applied GPOs* ja *Denied GPOs*. Kirjuta üles, millised GPO-d **peaksid** Liisile rakenduma.
 3. **Group Policy Results** → paremklikk → *Group Policy Results Wizard...* → arvuti WIN11-02, kasutaja `liis.lepp` (Liis peab olema seal vähemalt korra sisse loginud).
 4. Võrdle tulemust modelleerimisega.

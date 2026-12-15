@@ -46,12 +46,12 @@
 | GPO | Lingitakse | Seaded | Miks eraldi |
 | --- | --- | --- | --- |
 | **Default Domain Policy** | domeen `perenimi.local` | 1–2 | Domeenikontode parooli- ja lukustuspoliitika kehtib **ainult domeeni tasemel** lingitud GPO-st (erand: *Fine-Grained Password Policy*, peatükk 7.3) |
-| **C_Turva_Baas** | OU `Domain Controllers` **ja** OU `Labor → Arvutid` | 3–16 | Ühine baastase serveritele ja klientidele |
+| **C_Turva_Baas** | OU `Domain Controllers` **ja** OU `Arvutid` | 3–16 | Ühine baastase serveritele ja klientidele |
 | **C_Turva_DC** | OU `Domain Controllers` | 17–18 | Ainult domeenikontrolleritele mõeldud seaded |
-| **C_Turva_Kliendid** | OU `Labor → Arvutid` | 19–20 | Kohalikud kontod on ainult liikmesarvutites (DC-l kohalikke kontosid pole) |
-| **C_Kohalikud_Adminid** | OU `Labor → Arvutid` (**mitte** DC-dele) | 21 | Eraldi GPO: erandid turvafiltriga, vajadusel lihtne välja lülitada |
+| **C_Turva_Kliendid** | OU `Arvutid` | 19–20 | Kohalikud kontod on ainult liikmesarvutites (DC-l kohalikke kontosid pole) |
+| **C_Kohalikud_Adminid** | OU `Arvutid` (**mitte** DC-dele) | 21 | Eraldi GPO: erandid turvafiltriga, vajadusel lihtne välja lülitada |
 
-Arvutiseaded mõjuvad arvutiobjektidele: kontrolli, et WIN11-01 ja WIN11-02 asuvad OU-s `Labor → Arvutid` (või selle alam-OU-s).
+Arvutiseaded mõjuvad arvutiobjektidele: kontrolli, et WIN11-01 ja WIN11-02 asuvad OU-s `Arvutid` (või selle alam-OU-s).
 
 ### Ülesanne 1. Ettevalmistus ja lähteolukord
 
@@ -68,7 +68,7 @@ Arvutiseaded mõjuvad arvutiobjektidele: kontrolli, et WIN11-01 ja WIN11-02 asuv
 
    ```powershell
    $dc = "OU=Domain Controllers,DC=perenimi,DC=local"
-   $arv = "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
+   $arv = "OU=Arvutid,DC=perenimi,DC=local"
    New-GPO C_Turva_Baas     | New-GPLink -Target $dc
    New-GPLink -Name C_Turva_Baas -Target $arv
    New-GPO C_Turva_DC       | New-GPLink -Target $dc
@@ -343,7 +343,7 @@ Windows LAPS on Windows 11-sse ja Server 2022-sse sisse ehitatud (alates 2023. a
 
    ```powershell
    Update-LapsADSchema
-   Set-LapsADComputerSelfPermission -Identity "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
+   Set-LapsADComputerSelfPermission -Identity "OU=Arvutid,DC=perenimi,DC=local"
    ```
 
 2. `C_Turva_Kliendid` → *Edit* → *Administrative Templates → System → LAPS*:
@@ -391,20 +391,20 @@ Kõik toimub ühe töötlemise jooksul, nii et lubatud liikmed ei jää „vahep
 
 > **NB! Ära kasuta toiminguid *Replace* ega *Delete*.** *Replace* kustutab rühma ja loob selle uuesti, *Delete* kustutab rühma. Sisseehitatud rühma puhul on õige ainult **Update**.
 
-> **Väga oluline: lingi GPO ainult OU-le `Labor → Arvutid`, mitte domeenile ega OU-le `Domain Controllers`.** Domeenikontrolleril pole kohalikke rühmi: seal on rühm Administrators **domeeni** sisseehitatud rühm (`BUILTIN\Administrators`), kuhu kuuluvad *Enterprise Admins*, *Domain Admins* jt. Kui GPO jõuaks DC-le, tühjendaks see domeeni administraatorite rühma.
+> **Väga oluline: lingi GPO ainult OU-le `Arvutid`, mitte domeenile ega OU-le `Domain Controllers`.** Domeenikontrolleril pole kohalikke rühmi: seal on rühm Administrators **domeeni** sisseehitatud rühm (`BUILTIN\Administrators`), kuhu kuuluvad *Enterprise Admins*, *Domain Admins* jt. Kui GPO jõuaks DC-le, tühjendaks see domeeni administraatorite rühma.
 
 ***Variant A: GPP (soovitatud)***
 
-1. **Rühm AD-s.** `dsa.msc` → `Labor → Ryhmad` → *New → Group* → `DL_Kohalikud_Adminid`, **Domain local**, **Security** → OK. *Members → Add...* → `GG_IT` (helpdesk ja tööjaamade haldurid; AGDLP põhimõte nagu mujal laboris).
+1. **Rühm AD-s.** `dsa.msc` → `Ryhmad` → *New → Group* → `DL_Kohalikud_Adminid`, **Domain local**, **Security** → OK. *Members → Add...* → `GG_IT` (helpdesk ja tööjaamade haldurid; AGDLP põhimõte nagu mujal laboris).
 
    ```powershell
-   New-ADGroup DL_Kohalikud_Adminid -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,OU=Labor,DC=perenimi,DC=local"
+   New-ADGroup DL_Kohalikud_Adminid -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,DC=perenimi,DC=local"
    Add-ADGroupMember DL_Kohalikud_Adminid -Members GG_IT
    ```
 
    Rühm võib asuda ükskõik millises OU-s: GPO-s viidatakse rühmale tema SID-iga, mitte asukohaga. Liikmed võivad olla kõigist OU-dest. Hea tava on lisada sinna mitte kasutaja igapäevane konto, vaid **eraldi administraatorikonto** (nt `adm.mari`), mida kasutatakse ainult UAC-akna parooliküsimisel.
 
-2. **GPO.** `gpmc.msc` → paremklikk OU-l `Labor → Arvutid` → **Create a GPO in this domain, and Link it here...** → nimi `C_Kohalikud_Adminid` → OK → paremklikk → **Edit**.
+2. **GPO.** `gpmc.msc` → paremklikk OU-l `Arvutid` → **Create a GPO in this domain, and Link it here...** → nimi `C_Kohalikud_Adminid` → OK → paremklikk → **Edit**.
 3. *Computer Configuration → Preferences → Control Panel Settings → **Local Users and Groups*** → paremklikk paremal paanil → **New → Local Group**.
 4. Vaheleht **General** (vt skeem):
    - **Action:** `Update` (1)
@@ -434,7 +434,7 @@ Piisab ühest variandist. **Ära kasuta mõlemat sama rühma jaoks**: siis eemal
 
 **Erandid: arvuti, millele GPO-d ei rakendata.** Mõnel arvutil (nt vana tarkvaraga laborimasin) peab kohalik administraator esialgu alles jääma. Erandit ei tee me arvutit teise OU-sse tõstes, vaid turvafiltriga:
 
-1. Loo rühm `DL_Erand_Kohalik_Admin` (`Labor → Ryhmad`, Domain local, Security) ja lisa sinna **arvutikonto** (nt `WIN11-02`). *Add Members* aknas vajuta *Object Types...* → märgi **Computers**.
+1. Loo rühm `DL_Erand_Kohalik_Admin` (`Ryhmad`, Domain local, Security) ja lisa sinna **arvutikonto** (nt `WIN11-02`). *Add Members* aknas vajuta *Object Types...* → märgi **Computers**.
 2. GPMC → `C_Kohalikud_Adminid` → vaheleht **Delegation** → **Advanced...** → **Add...** → `DL_Erand_Kohalik_Admin` (1).
 3. Õigused: **Read = Allow** (2), **Apply group policy = Deny** (3) → OK → kinnita hoiatus.
 

@@ -51,7 +51,7 @@ WDS vajab: AD-d (integreeritud režiimis), toimivat DNS-i ja DHCP-d võrgus ning
 4. *Remote Installation Folder Location*: `E:\RemoteInstall` (mitte süsteemiketas).
 5. *PXE Server Initial Settings*: **Respond to all client computers (known and unknown)** → *Next*. Lõpus eemalda linnuke *Add images to the server now* → *Finish*.
 6. Paremklikk **AD1 → Properties** → vahekaart **Boot**: nii *Known clients* kui ka *Unknown clients* → **Require the user to press the F12 key to continue the PXE boot**.
-7. Samas aknas vahekaart **AD DS** → *Computer Account Location* → **The following location** → *Browse* → `Labor → Arvutid` → OK.
+7. Samas aknas vahekaart **AD DS** → *Computer Account Location* → **The following location** → *Browse* → `Arvutid` → OK.
 
 #### Variant B: PowerShell
 
@@ -66,7 +66,7 @@ wdsutil /Set-Server /AnswerClients:All
 wdsutil /Set-Server /PxePromptPolicy /Known:OptIn /New:OptIn
 
 # Uued arvutiobjektid õigesse OU-sse
-wdsutil /Set-Server /NewMachineOU /Type:Custom /OU:"OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
+wdsutil /Set-Server /NewMachineOU /Type:Custom /OU:"OU=Arvutid,DC=perenimi,DC=local"
 ```
 
 ### 9.5 Kohandatud WinPE alglaadimistõmmis

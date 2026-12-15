@@ -56,7 +56,7 @@ ol.steps li.future{opacity:.35}
 <body>
 <header><p style="margin:0 0 6px;font-size:14px"><a href="../" style="color:inherit">← Õppematerjali sisukord</a> · <a href="index.html" style="color:inherit">Kõik simulaatorid</a></p>
   <h1>GPO rakendamise simulaator</h1>
-  <p>Kasutaja <b>Mari Maasikas</b> asub OU-s <code>Labor › Kasutajad</code>. Lülita linke, <i>Enforced</i>, <i>Block Inheritance</i> ja turvafiltrit ning vaata, millised GPO-d rakenduvad ja kes võidab. Reegel: <b>L → S → D → OU</b>, hilisem kirjutab üle; Enforced rakendub viimasena ja Block Inheritance ei peata seda.</p>
+  <p>Kasutaja <b>Pille Praktikant</b> asub OU-s <code>Kasutajad → Praktikandid</code>. Lülita linke, <i>Enforced</i>, <i>Block Inheritance</i> ja turvafiltrit ning vaata, millised GPO-d rakenduvad ja kes võidab. Reegel: <b>L → S → D → OU</b>, hilisem kirjutab üle; Enforced rakendub viimasena ja Block Inheritance ei peata seda.</p>
 </header>
 <main>
   <section class="card">
@@ -71,7 +71,7 @@ ol.steps li.future{opacity:.35}
   </section>
   <section>
     <div class="card" style="margin-bottom:16px">
-      <h2>Mari töölaud</h2>
+      <h2>Pille töölaud</h2>
       <div class="desk" id="desk">Taust</div>
       <div style="margin-top:10px" id="results"></div>
     </div>
@@ -96,25 +96,25 @@ const LEVELS=[
  {id:'L',name:'Kohalik arvuti (WIN11-02)',sub:'Local GPO – rakendub esimesena',d:0},
  {id:'S',name:'Sait Default-First-Site-Name',sub:'Site',d:0},
  {id:'D',name:'Domeen perenimi.local',sub:'Domain',d:0},
- {id:'O1',name:'OU Labor',sub:'ülem-OU',d:1},
- {id:'O2',name:'OU Kasutajad',sub:'laps-OU, siin asub Mari',d:2,block:true}
+ {id:'O1',name:'OU Kasutajad',sub:'ülem-OU',d:1},
+ {id:'O2',name:'OU Praktikandid',sub:'laps-OU, siin asub Pille',d:2,block:true}
 ];
 const GPOS=[
  {id:'g1',lv:'L',name:'Kohalik GPO',taust:'Hall',jp:null,local:true},
  {id:'g2',lv:'S',name:'S_Tallinn',taust:'Kollane',jp:null},
  {id:'g3',lv:'D',name:'D_Domeen',taust:'Sinine',jp:'Keelatud'},
- {id:'g4',lv:'O1',name:'O_Labor',taust:'Roheline',jp:null},
- {id:'g5',lv:'O2',name:'O_Kasutajad',taust:'Punane',jp:'Lubatud'}
+ {id:'g4',lv:'O1',name:'O_Kasutajad',taust:'Roheline',jp:null},
+ {id:'g5',lv:'O2',name:'O_Praktikandid',taust:'Punane',jp:'Lubatud'}
 ];
 const DEFAULT=()=>({g1:{link:true,enf:false,flt:true},g2:{link:false,enf:false,flt:true},g3:{link:true,enf:false,flt:true},g4:{link:true,enf:false,flt:true},g5:{link:true,enf:false,flt:true},block:false});
 let st=DEFAULT(), stepIdx=999;
 
 const SCEN=[
- {q:'Vaikeseis: kõik GPO-d (v.a sait) on lingitud, midagi pole jõustatud ega blokeeritud. Mis värvi tausta Mari näeb?',set:{},why:'O_Kasutajad on Marile kõige lähemal ja rakendub viimasena, seega Punane kirjutab Sinise ja Rohelise üle.'},
+ {q:'Vaikeseis: kõik GPO-d (v.a sait) on lingitud, midagi pole jõustatud ega blokeeritud. Mis värvi tausta Pille näeb?',set:{},why:'O_Praktikandid on Pillele kõige lähemal ja rakendub viimasena, seega Punane kirjutab Sinise ja Rohelise üle.'},
  {q:'Domeeni GPO D_Domeen lingil on Enforced. Mis värvi taust?',set:{g3:{enf:true}},why:'Jõustatud GPO rakendub pärast tavalisi GPO-sid ja võidab ka laps-OU GPO-d: Sinine.'},
- {q:'OU Kasutajad on Block Inheritance, keegi pole Enforced. Mis värvi taust ja kas juhtpaneel on keelatud?',set:{block:true},why:'Ülemate (D_Domeen, O_Labor) GPO-d ei pärine. Rakenduvad kohalik GPO ja O_Kasutajad: Punane ja juhtpaneel Lubatud. Kohalik GPO ei ole blokeeritav, kuid O_Kasutajad kirjutab selle üle.'},
- {q:'OU Kasutajad on Block Inheritance JA D_Domeen on Enforced. Mis värvi taust?',set:{block:true,g3:{enf:true}},why:'Block Inheritance ei peata jõustatud GPO-d. D_Domeen rakendub viimasena: Sinine.'},
- {q:'O_Kasutajad turvafiltrisse ei kuulu Mari (Authenticated Users eemaldatud, lisatud ainult GG_IT). Mis värvi taust ja mis juhtub juhtpaneeliga?',set:{g5:{flt:false}},why:'O_Kasutajad ei rakendu Marile (gpresult näitab „Denied (Security)“). Viimasena rakendub O_Labor: Roheline. Juhtpaneel jääb D_Domeen seadest Keelatuks, sest keegi ei kirjuta seda üle.'},
+ {q:'OU Praktikandid on Block Inheritance, keegi pole Enforced. Mis värvi taust ja kas juhtpaneel on keelatud?',set:{block:true},why:'Ülemate (D_Domeen, O_Kasutajad) GPO-d ei pärine. Rakenduvad kohalik GPO ja O_Praktikandid: Punane ja juhtpaneel Lubatud. Kohalik GPO ei ole blokeeritav, kuid O_Praktikandid kirjutab selle üle.'},
+ {q:'OU Praktikandid on Block Inheritance JA D_Domeen on Enforced. Mis värvi taust?',set:{block:true,g3:{enf:true}},why:'Block Inheritance ei peata jõustatud GPO-d. D_Domeen rakendub viimasena: Sinine.'},
+ {q:'O_Praktikandid turvafiltrisse ei kuulu Pille (Authenticated Users eemaldatud, lisatud ainult GG_IT). Mis värvi taust ja mis juhtub juhtpaneeliga?',set:{g5:{flt:false}},why:'O_Praktikandid ei rakendu Pillele (gpresult näitab „Denied (Security)“). Viimasena rakendub O_Kasutajad: Roheline. Juhtpaneel jääb D_Domeen seadest Keelatuks, sest keegi ei kirjuta seda üle.'},
  {q:'Saidi GPO S_Tallinn on lingitud ja Enforced, D_Domeen on samuti Enforced. Kes võidab?',set:{g2:{link:true,enf:true},g3:{enf:true}},why:'Mitme jõustatud GPO korral võidab kõrgem tase (rakendub kõige viimasena). Sait on domeenist kõrgemal: Kollane. Juhtpaneel tuleb D_Domeenist: Keelatud.'}
 ];
 let quizIdx=0, answered=false, mode='sim';
@@ -124,8 +124,8 @@ function compute(){
   for(const g of GPOS){
     const s=st[g.id];
     if(!s.link){skipped.push([g,'link puudub või on keelatud']);continue}
-    if(!s.flt){skipped.push([g,'turvafilter: Mari ei ole filtris – Denied (Security)']);continue}
-    if(st.block && ['S','D','O1'].includes(g.lv) && !s.enf){skipped.push([g,'blokeeritud: OU Kasutajad on Block Inheritance']);continue}
+    if(!s.flt){skipped.push([g,'turvafilter: Pille ei ole filtris – Denied (Security)']);continue}
+    if(st.block && ['S','D','O1'].includes(g.lv) && !s.enf){skipped.push([g,'blokeeritud: OU Praktikandid on Block Inheritance']);continue}
     if(s.enf && !g.local) enforced.push(g); else applied.push(g);
   }
   const order=[...applied, ...enforced.reverse()];
@@ -156,7 +156,7 @@ function renderTree(){
       const o=box.querySelector('.opts');
       const mk=(key,label,dis)=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${s[key]?'checked':''} ${dis?'disabled':''}> ${label}`;l.querySelector('input').onchange=e=>{s[key]=e.target.checked;update(true)};o.appendChild(l)};
       if(!g.local){mk('link','Lingitud (Link Enabled)');mk('enf','Enforced')}
-      mk('flt','Mari on turvafiltris');
+      mk('flt','Pille on turvafiltris');
       div.appendChild(box);
     }
     t.appendChild(div);

@@ -152,7 +152,7 @@ function steps(sc,u,f){
    fail:f.rights&&{msg:'Kontol pole õigust arvutikontot luua ega kvooti järel.',user:'„Access is denied.“',where:'ADUC → OU → Security (Advanced); Delegate Control'}},
   {a:'D',b:'D',short:'loob objekti WIN11-02$',title:'Arvutikonto luuakse AD-s',
    text:'DC loob arvutiobjekti. Ilma redircmp-ita satub see konteinerisse CN=Computers, meil OU=Arvutid. Arvutil on oma SID, nagu kasutajalgi.',
-   creates:['CN=WIN11-02,OU=Arvutid,OU=Labor,DC=perenimi,DC=local','sAMAccountName: WIN11-02$','SPN: HOST/WIN11-02, HOST/WIN11-02.perenimi.local'],state:s=>{s.comp='WIN11-02$ (SID S-1-5-21-…-1110)'}},
+   creates:['CN=WIN11-02,OU=Arvutid,DC=perenimi,DC=local','sAMAccountName: WIN11-02$','SPN: HOST/WIN11-02, HOST/WIN11-02.perenimi.local'],state:s=>{s.comp='WIN11-02$ (SID S-1-5-21-…-1110)'}},
   {a:'K',b:'D',short:'arvutikonto parool (LDAP/SAMR)',title:'Masina saladus (arvutikonto parool)',
    text:'Klient genereerib juhusliku pika parooli, salvestab selle LSA saladusena (HKLM\\SECURITY) ja kirjutab sama parooli AD-sse arvutikontole. See parool ongi „usaldussuhe“: sellega tõestab arvuti hiljem, et ta on päris WIN11-02. Parool vahetub automaatselt iga 30 päeva.',
    creates:['Ühine saladus kliendis ja AD-s'],state:s=>{s.trust='loodud (parool vahetub iga 30 p)'}},

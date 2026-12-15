@@ -38,10 +38,10 @@ Kasutaja jaoks juhtub kõik ühe sisselogimise ajal: (1) arvuti ja kasutaja saav
 
 ### 22.2 Eeldused
 
-- Domeen `perenimi.local`, AD1 ja AD2 on domeenikontrollerid (peatükk 5), OU-d `Labor → Kasutajad`, `Arvutid`, `Ryhmad` on olemas.
+- Domeen `perenimi.local`, AD1 ja AD2 on domeenikontrollerid (peatükk 5), OU-d `Kasutajad`, `Arvutid`, `Ryhmad` on olemas.
 - Mõlemas serveris on andmeketas `F:` (peatükk 3.6).
 - AD2 on AD1 Server Manageris lisatud (*Manage → Add Servers*).
-- Windows 11 klient on domeenis ja asub OU-s `Arvutid` (või selle alam-OU-s); testkasutaja asub OU-s `Kasutajad` (või selle alam-OU-s, nt `Õpilased`).
+- Windows 11 klient on domeenis ja asub OU-s `Arvutid` (või selle alam-OU-s); testkasutaja asub OU-s `Kasutajad` (või selle alam-OU-s, nt `Opilased`).
 
 **Sammude järjekord.** Kõigepealt valmistatakse ette kaust ja selle õigused ning kvoot, alles siis luuakse DFS-nimeruum, mis võtab valmis jagamise oma juureks:
 
@@ -86,20 +86,20 @@ Uue kasutaja lisamiseks piisab, kui ta lisatakse sellesse rühma (või mõnda se
 
 **Variant A: GUI**
 
-1. AD1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → `DL_Isiklik_Ketas`, **Domain local**, **Security** → OK.
+1. AD1: `dsa.msc` → paremklikk `Ryhmad` → *New → Group* → `DL_Isiklik_Ketas`, **Domain local**, **Security** → OK.
 2. Topeltklikk rühmal → *Members → Add...* → globaalrühmad (nt `Students; Teachers`, `GG_Opilased; GG_Opetajad` või `GG_IT; GG_Raamatupidamine; GG_Myyk` – vastavalt sellele, kuidas rühmad sinu domeenis on nimetatud) või testiks üks kasutaja → *Check Names* → OK.
 
 **Variant B: PowerShell**
 
 ```powershell
 New-ADGroup -Name DL_Isiklik_Ketas -GroupScope DomainLocal -GroupCategory Security `
-  -Path "OU=Ryhmad,OU=Labor,DC=perenimi,DC=local" -Description "Isiklik võrguketas Z:"
+  -Path "OU=Ryhmad,DC=perenimi,DC=local" -Description "Isiklik võrguketas Z:"
 Add-ADGroupMember DL_Isiklik_Ketas -Members GG_IT, GG_Raamatupidamine, GG_Myyk
 ```
 
 Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
 
-> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Õpilased` ja `Kasutajad → Õpetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Õpilased` ja `Õpetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.13.
+> **Kus rühm asub ja kes võivad olla liikmed?** Rühma asukoht AD-s (OU) ei mõjuta, kellele see kehtib – loeb ainult **liikmesus**. Loo rühm OU-sse `Ryhmad`, kus on kõik rühmad koos. Domeenilokaalse rühma liikmeteks võivad olla kasutajad ja globaalrühmad **mis tahes OU-st** (nt `Kasutajad → Opilased` ja `Kasutajad → Opetajad`). GPO seevastu lingitakse kasutajate OU-le `Kasutajad` ja see päritakse automaatselt alam-OU-desse `Opilased` ja `Opetajad` (kui neil pole *Block Inheritance*). Kontroll: GPMC-s vali alam-OU → vahekaart *Group Policy Inheritance* – `U_Isiklik_Ketas_Z` peab seal olema. Eri kvoodid õpilastele ja õpetajatele: vt 22.13.
 
 ### 22.5 Samm 3: kaust ja jagamine `Kasutajad` mõlemas serveris
 
@@ -309,12 +309,12 @@ Mõlemad on **arvutiseaded**, seepärast lingitakse GPO arvutite OU-le. Kui peat
 
 **Variant A: GUI**
 
-1. AD1: `gpmc.msc` → paremklikk OU-l `Labor → Arvutid` → **Create a GPO in this domain, and Link it here...** → nimi `Arvuti_Sisselogimine` → OK → paremklikk uuel GPO-l → **Edit**.
+1. AD1: `gpmc.msc` → paremklikk OU-l `Arvutid` → **Create a GPO in this domain, and Link it here...** → nimi `Arvuti_Sisselogimine` → OK → paremklikk uuel GPO-l → **Edit**.
 2. *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
    *Miks:* muidu laseb Windows kasutaja sisse enne, kui võrk ja domeenikontroller on kättesaadavad, ning Z-ketta skript ei jõua esimesel sisselogimisel käivituda. Selle seadega loetakse kõik GPO-d enne töölaua avanemist ja ketas on olemas kohe.
 3. *Computer Configuration → Policies → Administrative Templates → System → Group Policy* → **Configure Logon Script Delay** → *Enabled*, *minutes* **0**.
    *Miks:* Windows ootab vaikimisi enne sisselogimisskriptide käivitamist 5 minutit. Väärtusega 0 käivitub `Isiklik_Z.cmd` kohe: kaust luuakse ja Z: ühendatakse sekunditega.
-4. Sulge redaktor. GPO on juba OU-le `Labor → Arvutid` lingitud (samm 1).
+4. Sulge redaktor. GPO on juba OU-le `Arvutid` lingitud (samm 1).
 
    > **Miks OU `Arvutid`, mitte `Kasutajad`?** Mõlemad seaded on *Computer Configuration* all, need rakenduvad **arvutile** ja arvuti saab need oma OU järgi. Kui lingiksid GPO OU-le `Kasutajad`, kus on ainult kasutajakontod, ei rakenduks see mitte kellelegi. Sellepärast on GPO nimes sõna *Arvuti*. Kasutajale mõeldud GPO `U_Isiklik_Ketas_Z` (22.11) lingitakse OU-le `Kasutajad`.
 
@@ -325,7 +325,7 @@ Mõlemad on **arvutiseaded**, seepärast lingitakse GPO arvutite OU-le. Kui peat
 **Variant B: PowerShell**
 
 ```powershell
-New-GPO -Name Arvuti_Sisselogimine | New-GPLink -Target "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
+New-GPO -Name Arvuti_Sisselogimine | New-GPLink -Target "OU=Arvutid,DC=perenimi,DC=local"
 Set-GPRegistryValue -Name Arvuti_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon" `
   -ValueName SyncForegroundPolicy -Type DWord -Value 1
 Set-GPRegistryValue -Name Arvuti_Sisselogimine -Key "HKLM\Software\Policies\Microsoft\Windows\System" `
@@ -356,12 +356,12 @@ Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselog
 
 **Variant A: GUI**
 
-1. `gpmc.msc` → paremklikk OU-l `Labor → Kasutajad` → **Create a GPO in this domain, and Link it here...** → nimi `U_Isiklik_Ketas_Z` → OK → paremklikk uuel GPO-l → **Edit**. Nii luuakse GPO ja lingitakse see kasutajate OU-le ühe korraga.
+1. `gpmc.msc` → paremklikk OU-l `Kasutajad` → **Create a GPO in this domain, and Link it here...** → nimi `U_Isiklik_Ketas_Z` → OK → paremklikk uuel GPO-l → **Edit**. Nii luuakse GPO ja lingitakse see kasutajate OU-le ühe korraga.
 2. *User Configuration → Policies → Windows Settings → Scripts (Logon/Logoff)* → topeltklikk **Logon** → **Show Files...** → avanevasse SYSVOL-i kausta kopeeri `Isiklik_Z.cmd` → sulge kaust.
 3. *Logon Properties* aknas on loend esialgu **tühi** – kausta kopeeritud fail ei ilmu sinna ise, see tuleb registreerida: **Add...** → **Browse...** (avaneb sama kaust, kuhu faili kopeerisid) → vali `Isiklik_Z.cmd` → *Open* → *Script Parameters* jäta tühjaks → OK. Nüüd on `Isiklik_Z.cmd` loendis → **OK**. Sulge redaktor.
    Kui *Browse* aknas faili pole või see on nimega `Isiklik_Z.cmd.txt`, salvestas Notepad selle tekstifailina: lülita Exploreris sisse *View → File name extensions* ja nimeta fail ümber `Isiklik_Z.cmd`-ks.
 4. **Turvafilter** – määrab, kellele GPO rakendub:
-   1. GPMC vasakul puus ava OU `Labor → Kasutajad` ja **klõpsa GPO lingil `U_Isiklik_Ketas_Z`**, nii et see on sinisega valitud (aktiivne). Kui avaneb teade *You have selected a link to a Group Policy Object...*, vajuta OK.
+   1. GPMC vasakul puus ava OU `Kasutajad` ja **klõpsa GPO lingil `U_Isiklik_Ketas_Z`**, nii et see on sinisega valitud (aktiivne). Kui avaneb teade *You have selected a link to a Group Policy Object...*, vajuta OK.
    2. Paremal paanil ava vahekaart **Scope**. Allosas on jaotis **Security Filtering**, kus on vaikimisi *Authenticated Users*.
    3. Vali *Authenticated Users* → **Remove** → kinnita *OK*.
    4. **Add...** → kirjuta `DL_Isiklik_Ketas` → *Check Names* → OK. Nüüd on *Security Filtering* all ainult `DL_Isiklik_Ketas`.
@@ -388,7 +388,7 @@ Kasutaja ei pea ise midagi tegema: skript käivitub **automaatselt igal sisselog
 
 ```powershell
 $gpo = New-GPO -Name U_Isiklik_Ketas_Z
-$gpo | New-GPLink -Target "OU=Kasutajad,OU=Labor,DC=perenimi,DC=local"
+$gpo | New-GPLink -Target "OU=Kasutajad,DC=perenimi,DC=local"
 # Skript GPO kausta SYSVOL-is
 $kaust = "\\perenimi.local\SYSVOL\perenimi.local\Policies\{$($gpo.Id)}\User\Scripts\Logon"
 New-Item $kaust -ItemType Directory -Force | Out-Null
@@ -435,13 +435,13 @@ FSRM-i kvoot on seotud **kaustaga**, mitte kasutaja ega rühmaga. Seetõttu ei s
 | `F:\Kasutajad\Opilased` | `DL_Isiklik_Opilased` | mall „Opilane 100 MB“ |
 | `F:\Kasutajad\Opetajad` | `DL_Isiklik_Opetajad` | mall „Opetaja 200 MB“ |
 
-Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (kasutajad võivad asuda OU-des `Õpilased` ja `Õpetajad`), need on vastavalt rühmades `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad`, ning mõlemad DL-rühmad on rühma `DL_Isiklik_Ketas` liikmed. Nii jääb GPO turvafilter (22.11) samaks.
+Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (kasutajad võivad asuda OU-des `Opilased` ja `Opetajad`), need on vastavalt rühmades `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad`, ning mõlemad DL-rühmad on rühma `DL_Isiklik_Ketas` liikmed. Nii jääb GPO turvafilter (22.11) samaks.
 
 > **NB!** Kui oled 22.7 järgi juba teinud automaatkvoodi kaustale `F:\Kasutajad`, eemalda see **enne** alamkaustade loomist – **mõlemas serveris**. Muidu saaks kaust `Opilased` ise 100 MB kvoodi, mis oleks kõigi õpilaste peale kokku. Kui seal on juba kasutajakaustu, tõsta need õigesse alamkausta. Kaustad ja õigused loo AD1-l (need replikeeruvad AD2-le); kvoodimallid ja automaatkvoodid tee mõlemas serveris.
 
 **Variant A: GUI**
 
-1. **Rühmad:** `dsa.msc` → `Labor → Ryhmad` → *New → Group*: `GG_Opilased` ja `GG_Opetajad` (**Global**, Security; kui neid veel pole) ning `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad` (**Domain local**, Security). Liikmed (*Members → Add...*): `GG_Opilased` ← õpilased; `GG_Opetajad` ← õpetajad; `DL_Isiklik_Opilased` ← `GG_Opilased`; `DL_Isiklik_Opetajad` ← `GG_Opetajad`; `DL_Isiklik_Ketas` ← `DL_Isiklik_Opilased`, `DL_Isiklik_Opetajad`.
+1. **Rühmad:** `dsa.msc` → `Ryhmad` → *New → Group*: `GG_Opilased` ja `GG_Opetajad` (**Global**, Security; kui neid veel pole) ning `DL_Isiklik_Opilased` ja `DL_Isiklik_Opetajad` (**Domain local**, Security). Liikmed (*Members → Add...*): `GG_Opilased` ← õpilased; `GG_Opetajad` ← õpetajad; `DL_Isiklik_Opilased` ← `GG_Opilased`; `DL_Isiklik_Opetajad` ← `GG_Opetajad`; `DL_Isiklik_Ketas` ← `DL_Isiklik_Opilased`, `DL_Isiklik_Opetajad`.
 2. **Vana automaatkvoot maha:** `fsrm.msc` → *Quotas* → paremklikk `F:\Kasutajad` automaatkvoodil → **Delete**. Sama AD2-l (*Connect to Another Computer*).
 3. **Kaustad:** AD1 `F:\Kasutajad` alla loo kaustad `Opilased` ja `Opetajad`.
 4. **Juurkausta õigus (mõlemas serveris):** `F:\Kasutajad` → *Security → Advanced* → kirje `DL_Isiklik_Ketas` → *Edit* → eemalda linnuke **Create folders / append data** (jäävad Traverse, List folder, Read attributes) → OK.
@@ -454,15 +454,15 @@ Rühmad (AGDLP): kasutajad on globaalrühmades `GG_Opilased` ja `GG_Opetajad` (k
 
 ```powershell
 # Rühmad
-$ou = "OU=Ryhmad,OU=Labor,DC=perenimi,DC=local"
+$ou = "OU=Ryhmad,DC=perenimi,DC=local"
 "GG_Opilased","GG_Opetajad" | ForEach-Object { New-ADGroup $_ -GroupScope Global -GroupCategory Security -Path $ou }
 "DL_Isiklik_Opilased","DL_Isiklik_Opetajad" | ForEach-Object { New-ADGroup $_ -GroupScope DomainLocal -GroupCategory Security -Path $ou }
 Add-ADGroupMember DL_Isiklik_Opilased -Members GG_Opilased
 Add-ADGroupMember DL_Isiklik_Opetajad -Members GG_Opetajad
 Add-ADGroupMember DL_Isiklik_Ketas    -Members DL_Isiklik_Opilased, DL_Isiklik_Opetajad
 # Kasutajad globaalrühmadesse otse OU-de järgi
-Get-ADUser -SearchBase "OU=Õpilased,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opilased -Members $_ }
-Get-ADUser -SearchBase "OU=Õpetajad,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opetajad -Members $_ }
+Get-ADUser -SearchBase "OU=Opilased,OU=Kasutajad,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opilased -Members $_ }
+Get-ADUser -SearchBase "OU=Opetajad,OU=Kasutajad,DC=perenimi,DC=local" -Filter * | ForEach-Object { Add-ADGroupMember GG_Opetajad -Members $_ }
 
 # 1) Mõlemas serveris: vana automaatkvoot maha, juurkausta õigus ilma Create folders'ita
 Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
@@ -483,7 +483,7 @@ Invoke-Command -ComputerName AD1, AD2 -ScriptBlock {
 }
 ```
 
-OU nimes on täpitäht (`Õpilased`). Kui sinu OU on nimega `Opilased`, muuda `-SearchBase` vastavalt.
+OU nimes on täpitäht (`Opilased`). Kui sinu OU on nimega `Opilased`, muuda `-SearchBase` vastavalt.
 
 **Uus skript `Isiklik_Z.cmd`** (asendab 22.11 versiooni):
 

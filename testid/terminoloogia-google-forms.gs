@@ -173,7 +173,7 @@ var PANK = [
 "term": "Organisatsiooniüksus",
 "en": "organizational unit, OU",
 "def": "Konteiner objektide rühmitamiseks domeeni sees. OU-le saab linkida GPO-sid ja delegeerida haldusõigusi.",
-"ex": "OU=Arvutid,OU=Labor,DC=perenimi,DC=local.",
+"ex": "OU=Arvutid,DC=perenimi,DC=local.",
 "cat": "Active Directory"
 },
 {
@@ -197,7 +197,7 @@ var PANK = [
 "term": "DN",
 "en": "distinguished name",
 "def": "Objekti täielik „aadress“ AD-s, kirjutatud alt üles.",
-"ex": "CN=Mari Maasikas,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local.",
+"ex": "CN=Mari Maasikas,OU=Kasutajad,DC=perenimi,DC=local.",
 "cat": "Active Directory"
 },
 {
