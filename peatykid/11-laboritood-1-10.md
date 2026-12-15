@@ -153,7 +153,7 @@ netdom query fsmo            # kõik 5 rolli AD1-l
 **Sammud:**
 
 1. Loo OU-struktuur (5.5 skript või ADUC-s). Linnuke *Protect container from accidental deletion* jääb sisse.
-2. Suuna uued arvutid OU-sse `Arvutid`: `redircmp "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"`. Teisalda WIN11-01 ja WIN11-02 OU-sse `Arvutid`, AD2 jääb OU-sse `Domain Controllers`.
+2. Suuna uued arvutid OU-sse `Arvutid`: `redircmp "OU=Arvutid,DC=perenimi,DC=local"`. Teisalda WIN11-01 ja WIN11-02 OU-sse `Arvutid`, AD2 jääb OU-sse `Domain Controllers`.
 3. Loo fail `C:\Labor\kasutajad.csv`:
 
 ```csv
@@ -168,7 +168,7 @@ Liis,Lepp,Myyk
 4. Impordi kasutajad skriptiga:
 
 ```powershell
-$ou = "OU=Kasutajad,OU=Labor,DC=perenimi,DC=local"
+$ou = "OU=Kasutajad,DC=perenimi,DC=local"
 $algparool = Read-Host -AsSecureString "Algparool"
 Import-Csv C:\Labor\kasutajad.csv | ForEach-Object {
   $sam = ("{0}.{1}" -f $_.Eesnimi, $_.Perenimi).ToLower()
@@ -369,7 +369,7 @@ Minimaalne vastusfail (Windows 11 Pro, UEFI/GPT, domeeni liitmine):
           <Password>ASENDA_PAROOL</Password>
         </Credentials>
         <JoinDomain>perenimi.local</JoinDomain>
-        <MachineObjectOU>OU=Arvutid,OU=Labor,DC=perenimi,DC=local</MachineObjectOU>
+        <MachineObjectOU>OU=Arvutid,DC=perenimi,DC=local</MachineObjectOU>
       </Identification>
     </component>
   </settings>
@@ -428,7 +428,7 @@ Get-ADUser juhan.juurikas -Properties MemberOf | Select-Object -ExpandProperty M
 **B osa – turvaaudit:**
 
 1. Käivita 10.4 kiirkontrolli käsud ja dokumenteeri tulemused.
-2. Juuruta **Windows LAPS** kliendiarvutitele: `Update-LapsADSchema`, `Set-LapsADComputerSelfPermission -Identity "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"`, GPO *Computer → Admin Templates → System → LAPS*: *Configure password backup directory = Active Directory*. Kliendil `gpupdate /force`, AD1-l `Get-LapsADPassword WIN11-01 -AsPlainText`.
+2. Juuruta **Windows LAPS** kliendiarvutitele: `Update-LapsADSchema`, `Set-LapsADComputerSelfPermission -Identity "OU=Arvutid,DC=perenimi,DC=local"`, GPO *Computer → Admin Templates → System → LAPS*: *Configure password backup directory = Active Directory*. Kliendil `gpupdate /force`, AD1-l `Get-LapsADPassword WIN11-01 -AsPlainText`.
 3. Lisa `adm-kati.karu` rühma *Protected Users*. Mida see muudab?
 4. *(Valikuline)* Käivita PingCastle või Purple Knight ja vali raportist kolm kõige olulisemat leidu koos parandusplaaniga.
 

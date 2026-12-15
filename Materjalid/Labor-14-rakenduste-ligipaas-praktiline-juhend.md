@@ -60,10 +60,9 @@ Kontrolli, et AD-s on OU-d, kasutajad ja rollirühmad olemas ning kliendid on OU
 
 ```powershell
 $dom   = (Get-ADDomain).DistinguishedName          # nt DC=perenimi,DC=local
-$labor = "OU=Labor,$dom"
-Get-ADOrganizationalUnit -Filter * -SearchBase $labor | Select-Object Name
+Get-ADOrganizationalUnit -Filter * -SearchBase $dom | Select-Object Name
 Get-ADGroup -Filter 'Name -like "GG_*"' | Select-Object Name
-Get-ADUser -Filter * -SearchBase "OU=Kasutajad,$labor" | Select-Object SamAccountName
+Get-ADUser -Filter * -SearchBase "OU=Kasutajad,$dom" | Select-Object SamAccountName
 Get-ADComputer -Filter 'Name -like "WIN11*"' | Select-Object Name, DistinguishedName
 ```
 
@@ -71,16 +70,13 @@ Get-ADComputer -Filter 'Name -like "WIN11*"' | Select-Object Name, Distinguished
 
 ```powershell
 $dom   = (Get-ADDomain).DistinguishedName
-$labor = "OU=Labor,$dom"
-if (-not (Get-ADOrganizationalUnit -Filter "Name -eq 'Labor'" -SearchBase $dom -SearchScope OneLevel)) {
-  New-ADOrganizationalUnit -Name Labor -Path $dom }
 foreach ($ou in 'Kasutajad','Arvutid','Ryhmad') {
-  if (-not (Get-ADOrganizationalUnit -Filter "Name -eq '$ou'" -SearchBase $labor -SearchScope OneLevel)) {
-    New-ADOrganizationalUnit -Name $ou -Path $labor } }
+  if (-not (Get-ADOrganizationalUnit -Filter "Name -eq '$ou'" -SearchBase $dom -SearchScope OneLevel)) {
+    New-ADOrganizationalUnit -Name $ou -Path $dom } }
 
 foreach ($g in 'GG_IT','GG_Raamatupidamine','GG_Myyk') {
   if (-not (Get-ADGroup -Filter "Name -eq '$g'")) {
-    New-ADGroup -Name $g -GroupScope Global -GroupCategory Security -Path "OU=Ryhmad,$labor" } }
+    New-ADGroup -Name $g -GroupScope Global -GroupCategory Security -Path "OU=Ryhmad,$dom" } }
 
 $pw = Read-Host -AsSecureString "Testkasutajate parool"
 $kasutajad = @(
@@ -91,13 +87,13 @@ foreach ($k in $kasutajad) {
   if (-not (Get-ADUser -Filter "SamAccountName -eq '$($k.Sam)'")) {
     New-ADUser -Name "$($k.Ees) $($k.Pere)" -GivenName $k.Ees -Surname $k.Pere `
       -SamAccountName $k.Sam -UserPrincipalName "$($k.Sam)@$((Get-ADDomain).DNSRoot)" `
-      -Path "OU=Kasutajad,$labor" -AccountPassword $pw -Enabled $true }
+      -Path "OU=Kasutajad,$dom" -AccountPassword $pw -Enabled $true }
   Add-ADGroupMember -Identity $k.Grupp -Members $k.Sam }
 
 # Kliendid OU-sse Arvutid (kui nad on veel konteineris Computers)
 Get-ADComputer -Filter 'Name -like "WIN11*"' |
-  Where-Object { $_.DistinguishedName -notlike "*OU=Arvutid,$labor" } |
-  Move-ADObject -TargetPath "OU=Arvutid,$labor"
+  Where-Object { $_.DistinguishedName -notlike "*OU=Arvutid,$dom" } |
+  Move-ADObject -TargetPath "OU=Arvutid,$dom"
 ```
 
 ✅ **Kontroll:** kolm kasutajat on OU-s `Kasutajad`, igaüks oma `GG_` rühmas; WIN11-01 ja WIN11-02 on OU-s `Arvutid`.
@@ -120,13 +116,13 @@ AGDLP: kasutaja (**A**) → rollirühm (**G**, *global*) → rakendusrühm (**DL
 #### Variant A: GUI
 
 1. AD1: *Server Manager → Tools → Active Directory Users and Computers*.
-2. Paremklikk `Labor → Ryhmad` → *New → Group* → *Group name* `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda ülejäänud viie rühmaga.
+2. Paremklikk `Ryhmad` → *New → Group* → *Group name* `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda ülejäänud viie rühmaga.
 3. Topeltklikk rühmal → vahekaart **Members** → *Add...* → kirjuta liikmed (mitu korraga semikooloniga: `GG_IT; GG_Myyk`) → *Check Names* → OK → OK.
 
 #### Variant B: PowerShell
 
 ```powershell
-$ry = "OU=Ryhmad,OU=Labor,$((Get-ADDomain).DistinguishedName)"
+$ry = "OU=Ryhmad,$((Get-ADDomain).DistinguishedName)"
 $rakendused = [ordered]@{
   'DL_APP_7Zip'           = 'GG_IT'
   'DL_APP_Firefox'        = 'GG_IT','GG_Raamatupidamine','GG_Myyk'
@@ -192,12 +188,12 @@ Iga rakenduse jaoks on oma GPO (`U_APP_7Zip`, `U_APP_Firefox`, `U_APP_VLC`), lin
 
 Tarkvara paigaldub ainult **sisselogimisel ja ainult siis, kui GPO-d töödeldakse enne töölaua avanemist**. Windows 11 vaikimisi kiire sisselogimine jätab selle vahele. Kui sul on GPO `C_Oota_Vorku` peatükist 15 olemas, jäta see samm vahele.
 
-**A) GUI:** *Tools → Group Policy Management* → paremklikk OU `Labor → Arvutid` → *Create a GPO in this domain, and Link it here...* → `C_Oota_Vorku` → *Edit* → *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
+**A) GUI:** *Tools → Group Policy Management* → paremklikk OU `Arvutid` → *Create a GPO in this domain, and Link it here...* → `C_Oota_Vorku` → *Edit* → *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** → *Enabled*.
 
 **B) PowerShell:**
 
 ```powershell
-$arvutid = "OU=Arvutid,OU=Labor,$((Get-ADDomain).DistinguishedName)"
+$arvutid = "OU=Arvutid,$((Get-ADDomain).DistinguishedName)"
 New-GPO -Name C_Oota_Vorku | New-GPLink -Target $arvutid
 Set-GPRegistryValue -Name C_Oota_Vorku -Key "HKLM\Software\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon" `
   -ValueName SyncForegroundPolicy -Type DWord -Value 1
@@ -207,7 +203,7 @@ Set-GPRegistryValue -Name C_Oota_Vorku -Key "HKLM\Software\Policies\Microsoft\Wi
 
 #### Variant A: GUI
 
-1. GPMC → paremklikk OU `Labor → Kasutajad` → *Create a GPO in this domain, and Link it here...* → `U_APP_7Zip` → OK.
+1. GPMC → paremklikk OU `Kasutajad` → *Create a GPO in this domain, and Link it here...* → `U_APP_7Zip` → OK.
 2. Vali vasakul GPO `U_APP_7Zip` → vahekaart **Scope** → *Security Filtering*: vali **Authenticated Users** → *Remove* → OK. *Add...* → `DL_APP_7Zip` → OK.
 3. Vahekaart **Delegation** → *Add...* → `Authenticated Users` → *Permissions*: **Read** → OK.
 4. Korda samme 1–3: `U_APP_Firefox` ↔ `DL_APP_Firefox` ja `U_APP_VLC` ↔ `DL_APP_VLC`.
@@ -221,7 +217,7 @@ Set-GPRegistryValue -Name C_Oota_Vorku -Key "HKLM\Software\Policies\Microsoft\Wi
 #### Variant B: PowerShell
 
 ```powershell
-$kasutajad = "OU=Kasutajad,OU=Labor,$((Get-ADDomain).DistinguishedName)"
+$kasutajad = "OU=Kasutajad,$((Get-ADDomain).DistinguishedName)"
 foreach ($app in '7Zip','Firefox','VLC') {
   $gpo = "U_APP_$app"
   New-GPO -Name $gpo | New-GPLink -Target $kasutajad | Out-Null
@@ -253,7 +249,7 @@ Get-GPPermission -Name U_APP_7Zip -All | Select-Object @{n='Kes';e={$_.Trustee.N
 ✅ **Kontroll (AD1):**
 
 ```powershell
-Get-GPInheritance -Target "OU=Kasutajad,OU=Labor,$((Get-ADDomain).DistinguishedName)" |
+Get-GPInheritance -Target "OU=Kasutajad,$((Get-ADDomain).DistinguishedName)" |
   Select-Object -Expand GpoLinks | Select-Object DisplayName, Enabled
 ```
 
@@ -296,7 +292,7 @@ AppLocker kontrollib **arvutis**, kas kasutaja tohib programmi käivitada. Reegl
 
 #### Variant A: GUI (ainult GUI-s)
 
-1. GPMC → paremklikk OU `Labor → Arvutid` → *Create a GPO...* → `C_AppLocker` → **Edit**.
+1. GPMC → paremklikk OU `Arvutid` → *Create a GPO...* → `C_AppLocker` → **Edit**.
 2. *Computer Configuration → Policies → Windows Settings → Security Settings → Application Control Policies → AppLocker → **Executable Rules*** → paremklikk → **Create Default Rules**. Tekib kolm reeglit (Windows ja Program Files kõigile, kõik administraatoritele).
 3. Topeltklikk reeglil **(Default Rule) All files located in the Program Files folder** → vahekaart **Exceptions** → *Add...* → *Path* → `%PROGRAMFILES%\VideoLAN\*` → OK → OK. Nüüd ei luba see reegel VLC-d kellelegi.
 4. Paremklikk *Executable Rules* → *Create New Rule...* → *Next* → **Allow**, *User or group* → *Select...* → `DL_APP_VLC` → *Next* → **Path** → *Next* → *Path* `%PROGRAMFILES%\VideoLAN\*` → *Next* → *Next* → *Name* `VLC ainult DL_APP_VLC` → *Create*.

@@ -49,7 +49,7 @@ Põhimõte lühidalt: **iga arvuti on oma parooli peremees, AD on seif ja rühm 
 
 - AD1 ja AD2 on Windows Server 2022 domeenikontrollerid, uuendatud (vähemalt 2023. aasta aprilli kumulatiivne uuendus). Kontroll: `Get-Command -Module LAPS` näitab käske.
 - Domeeni funktsionaaltase vähemalt **2016** (Server 2022 DC-de paigaldusel peatükis 5 valiti `WinThreshold` = 2016). Kontroll: `(Get-ADDomain).DomainMode` → `Windows2016Domain`.
-- WIN11-01 ja WIN11-02 on uuendatud ja asuvad OU-s `Labor → Arvutid`.
+- WIN11-01 ja WIN11-02 on uuendatud ja asuvad OU-s `Arvutid`.
 - Skeemi laiendamiseks: konto rühmas **Schema Admins** (vaikimisi domeeni Administrator).
 - Hetktõmmis AD1-st enne skeemi laiendamist (skeemimuudatust tagasi võtta ei saa).
 
@@ -72,20 +72,20 @@ Kes tohib parooli lugeda? Domeeniadministraatorid saavad seda alati. Lisaks loom
 
 **Rühm – Variant A: GUI**
 
-1. `dsa.msc` → `Labor → Ryhmad` → *New → Group* → `DL_LAPS_Lugejad`, **Domain local**, **Security** → OK.
+1. `dsa.msc` → `Ryhmad` → *New → Group* → `DL_LAPS_Lugejad`, **Domain local**, **Security** → OK.
 2. *Members → Add...* → `GG_IT` → OK.
 
 **Rühm – Variant B: PowerShell**
 
 ```powershell
-New-ADGroup DL_LAPS_Lugejad -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,OU=Labor,DC=perenimi,DC=local"
+New-ADGroup DL_LAPS_Lugejad -GroupScope DomainLocal -GroupCategory Security -Path "OU=Ryhmad,DC=perenimi,DC=local"
 Add-ADGroupMember DL_LAPS_Lugejad -Members GG_IT
 ```
 
 **AD-õigused (ainult PowerShell):**
 
 ```powershell
-$ou = "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
+$ou = "OU=Arvutid,DC=perenimi,DC=local"
 # 1) Arvutid tohivad kirjutada oma parooli oma objekti
 Set-LapsADComputerSelfPermission -Identity $ou
 # 2) Lugejate rühm tohib parooli lugeda ja aegumist muuta (vahetust käivitada)
@@ -127,7 +127,7 @@ Kõik seaded koos:
 | **Post-authentication actions** | Enabled: *Grace period (hours)* **8**; *Actions* **Reset password and logoff the managed account** | Pärast LAPS-i parooli kasutamist vahetatakse see 8 h pärast |
 | **Name of administrator account to manage** | Not Configured | Hallatakse sisseehitatud *Administrator*-kontot |
 
-3. Sulge redaktor. Paremklikk OU-l `Labor → Arvutid` → **Link an Existing GPO...** → `C_LAPS`.
+3. Sulge redaktor. Paremklikk OU-l `Arvutid` → **Link an Existing GPO...** → `C_LAPS`.
 
 Kui GPMC-s kausta **LAPS** pole: kopeeri AD1-lt `C:\Windows\PolicyDefinitions\LAPS.admx` ja `C:\Windows\PolicyDefinitions\en-US\LAPS.adml` keskhoidlasse `\\perenimi.local\SYSVOL\perenimi.local\Policies\PolicyDefinitions\` (ja `...\en-US\`), kui keskhoidla on olemas; muidu näeb GPMC kohalikke malle.
 
@@ -135,7 +135,7 @@ Kui GPMC-s kausta **LAPS** pole: kopeeri AD1-lt `C:\Windows\PolicyDefinitions\LA
 
 ```powershell
 $g = "C_LAPS"; $k = "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\LAPS"
-New-GPO -Name $g | New-GPLink -Target "OU=Arvutid,OU=Labor,DC=perenimi,DC=local"
+New-GPO -Name $g | New-GPLink -Target "OU=Arvutid,DC=perenimi,DC=local"
 Set-GPRegistryValue -Name $g -Key $k -ValueName BackupDirectory               -Type DWord  -Value 2    # 2 = Active Directory
 Set-GPRegistryValue -Name $g -Key $k -ValueName PasswordComplexity            -Type DWord  -Value 4    # suured+väikesed+numbrid+erimärgid
 Set-GPRegistryValue -Name $g -Key $k -ValueName PasswordLength                -Type DWord  -Value 15
@@ -173,7 +173,7 @@ Kontroll: GPMC → `C_LAPS` → vahekaart *Settings* näitab kõiki seadeid kaus
 
 **Variant A: GUI (ADUC)**
 
-1. AD1 (või haldusjaam RSAT-iga): `dsa.msc` → `Labor → Arvutid` → paremklikk **WIN11-01** → *Properties* → vahekaart **LAPS**.
+1. AD1 (või haldusjaam RSAT-iga): `dsa.msc` → `Arvutid` → paremklikk **WIN11-01** → *Properties* → vahekaart **LAPS**.
 
    ![Skeem · ADUC: arvuti WIN11-01 omadused, vahekaart LAPS](joonised/24-skeem-aduc-laps.png)
 
@@ -218,7 +218,7 @@ Domeenikontrolleritel kohalikke kontosid pole, kuid on **DSRM-i** (*Directory Se
 Lülita sisse AD-objekti lugemise audit LAPS-i atribuutidele:
 
 ```powershell
-Set-LapsADAuditing -Identity "OU=Arvutid,OU=Labor,DC=perenimi,DC=local" -AuditedPrincipals "Everyone" -AuditType Success
+Set-LapsADAuditing -Identity "OU=Arvutid,DC=perenimi,DC=local" -AuditedPrincipals "Everyone" -AuditType Success
 ```
 
 Lisaks peab DC-del olema auditipoliitika *DS Access → Directory Service Access* = **Success** (peatükk 23, seade 3, või eraldi). Kui keegi loeb parooli, tekib DC turvalogisse sündmus **4662** (operatsioon objektil), kus on lugeja nimi ja arvutiobjekt.

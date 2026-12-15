@@ -11,9 +11,8 @@ Import-Module ActiveDirectory, GroupPolicy -ErrorAction Stop
 
 $domeen  = Get-ADDomain
 $dn      = $domeen.DistinguishedName
-$labor   = "OU=Labor,$dn"
-$ouKas   = "OU=Kasutajad,$labor"
-$ouArv   = "OU=Arvutid,$labor"
+$ouKas   = "OU=Kasutajad,$dn"
+$ouArv   = "OU=Arvutid,$dn"
 $sysvol  = "\\$($domeen.DNSRoot)\SYSVOL\$($domeen.DNSRoot)\Policies"
 
 $script:kokku = 0; $script:saadud = 0; $script:vead = @()

@@ -9,7 +9,7 @@
 - loob ADMX-mallide keskhoidla ja lisab sinna tootja mallid;
 - seadistab brauseri poliitikad GPO-ga ja kontrollib tulemust (`chrome://policy`, `edge://policy`, register).
 
-**Aeg:** labor 26A umbes 3 akadeemilist tundi, labor 26B umbes 2 akadeemilist tundi. **Masinad:** AD1 (failid, GPMC), WIN11-01, WIN11-02. **Eeldused:** testkasutajad (nt `liis.lepp`) asuvad OU-s `Labor → Kasutajad`; AD1-l on andmeketas `F:` (peatükk 3.6), WIN11-01 ja WIN11-02 asuvad OU-s `Labor → Arvutid` (kui tõstsid peatükis 25 WIN11-02 OU-sse `Serverid`, tõsta see tagasi), haldusarvutil on internet failide allalaadimiseks.
+**Aeg:** labor 26A umbes 3 akadeemilist tundi, labor 26B umbes 2 akadeemilist tundi. **Masinad:** AD1 (failid, GPMC), WIN11-01, WIN11-02. **Eeldused:** testkasutajad (nt `liis.lepp`) asuvad OU-s `Kasutajad`; AD1-l on andmeketas `F:` (peatükk 3.6), WIN11-01 ja WIN11-02 asuvad OU-s `Arvutid` (kui tõstsid peatükis 25 WIN11-02 OU-sse `Serverid`, tõsta see tagasi), haldusarvutil on internet failide allalaadimiseks.
 
 > **NB!** Kus võimalik, on juures **A) GUI** ja **B) PowerShell**. Piisab ühest. Tarkvara paigalduse paketi lisamine (*Software installation*) tehakse ainult GUI-s, sest PowerShellis selleks käsku pole.
 
@@ -121,14 +121,14 @@ Kohalikku `C:\Windows\PolicyDefinitions` kausta kirjutamiseks on vaja administra
 
 Kui `C_Oota_Vorku` on juba olemas (peatükk 15) ja lingitud OU-le `Arvutid`, jäta see ülesanne vahele.
 
-1. Loo GPO `C_Oota_Vorku`, lingi OU-le `Labor → Arvutid`.
+1. Loo GPO `C_Oota_Vorku`, lingi OU-le `Arvutid`.
 2. *Computer Configuration → Policies → Administrative Templates → System → Logon* → **Always wait for the network at computer startup and logon** = *Enabled*.
 
 Ilma selleta käivitub Windows 11 kiiresti enne, kui võrk on valmis, ja tarkvara paigaldus lükkub edasi järgmisele (või ülejärgmisele) taaskäivitusele.
 
 #### Ülesanne 4. 7-Zip paigaldus
 
-1. GPMC → paremklikk OU `Labor → Arvutid` → **Create a GPO in this domain, and Link it here...** → `C_Tarkvara_7Zip` → paremklikk → **Edit**.
+1. GPMC → paremklikk OU `Arvutid` → **Create a GPO in this domain, and Link it here...** → `C_Tarkvara_7Zip` → paremklikk → **Edit**.
 2. *Computer Configuration → Policies → Software Settings → **Software installation*** → paremklikk → **New → Package...** (vt skeem):
    - *File name*: `\\AD1\Tarkvara\7z2603-x64.msi` (1) → *Open*;
    - *Select deployment method*: **Assigned** (2) → **OK** (3).
@@ -156,7 +156,7 @@ Ilma selleta käivitub Windows 11 kiiresti enne, kui võrk on valmis, ja tarkvar
 
 #### Ülesanne 5. Chrome Enterprise paigaldus
 
-1. Loo samamoodi GPO `C_Tarkvara_Chrome`, lingi OU-le `Labor → Arvutid`.
+1. Loo samamoodi GPO `C_Tarkvara_Chrome`, lingi OU-le `Arvutid`.
 2. *Software installation → New → Package...* → `\\AD1\Tarkvara\GoogleChromeStandaloneEnterprise64.msi` → **Assigned** → OK.
 3. Paketi omadused → **Deployment** → märgi **Uninstall this application when it falls out of the scope of management**.
 4. **Uuenduste poliitika** (ainult arvutile, sest Google Update on arvutiteenus): samas GPO-s *Computer Configuration → Policies → Administrative Templates → Google → Google Update → Applications → Google Chrome* → **Update policy override** = *Enabled*, *Automatic silent updates only*.
@@ -180,7 +180,7 @@ Kui sama seade on määratud mõlemas, **võidab arvuti poliitika**. Seepärast 
 
 **Nõutud tulemus:** Chrome avab kohe lehe `https://hkhk.edu.ee`, otsingumootor on Google, sisselogimist, sünkroonimist, vaikebrauseri küsimist ega tervitusekraane ei kuvata.
 
-1. GPMC → paremklikk OU `Labor → Kasutajad` → **Create a GPO in this domain, and Link it here...** → `U_Chrome_Seaded` → **Edit**.
+1. GPMC → paremklikk OU `Kasutajad` → **Create a GPO in this domain, and Link it here...** → `U_Chrome_Seaded` → **Edit**.
 2. *User Configuration → Policies → Administrative Templates → **Google → Google Chrome***. Kui seadet kaustast ei leia, ava kaust **All Settings** ja sorteeri nime järgi.
 
    | Kaust → seade | Väärtus | Poliitika nimi (`chrome://policy`) |
@@ -241,7 +241,7 @@ Kui sama seade on määratud mõlemas, **võidab arvuti poliitika**. Seepärast 
 
 ```powershell
 $g = "U_Chrome_Seaded"; $k = "HKCU\Software\Policies\Google\Chrome"; $url = "https://hkhk.edu.ee"
-New-GPO -Name $g | New-GPLink -Target "OU=Kasutajad,OU=Labor,DC=perenimi,DC=local"
+New-GPO -Name $g | New-GPLink -Target "OU=Kasutajad,DC=perenimi,DC=local"
 Set-GPRegistryValue -Name $g -Key $k -ValueName HomepageLocation             -Type String -Value $url
 Set-GPRegistryValue -Name $g -Key $k -ValueName HomepageIsNewTabPage         -Type DWord  -Value 0
 Set-GPRegistryValue -Name $g -Key $k -ValueName RestoreOnStartup             -Type DWord  -Value 4
@@ -266,7 +266,7 @@ Loendiga seaded (*URLs to open on startup*, *blocklist*) on registris alamvõtme
 
 #### Ülesanne 7. Kontroll kliendis
 
-1. WIN11-01: logi sisse kasutajana OU-st `Labor → Kasutajad` (nt `liis.lepp`), kellel pole veel Chrome'i profiili. `gpupdate /force`, ava Chrome.
+1. WIN11-01: logi sisse kasutajana OU-st `Kasutajad` (nt `liis.lepp`), kellel pole veel Chrome'i profiili. `gpupdate /force`, ava Chrome.
 2. Chrome avaneb kohe lehega `https://hkhk.edu.ee` – tervitusekraani, sisselogimise pakkumist ega vaikebrauseri küsimust ei ole.
 3. `chrome://policy` → **Reload policies**. Kõik seaded on olekus **OK**, *Source* = *Platform*, *Applies to* = *Current user*, *Level* = *Mandatory*.
 
@@ -284,7 +284,7 @@ Loendiga seaded (*URLs to open on startup*, *blocklist*) on registris alamvõtme
 
 Chrome peab jääma ainult WIN11-01-le.
 
-1. Loo rühm `DL_Tarkvara_Chrome` (`Labor → Ryhmad`, *Domain local*, *Security*). *Members → Add... → Object Types...* → märgi **Computers** → lisa `WIN11-01`.
+1. Loo rühm `DL_Tarkvara_Chrome` (`Ryhmad`, *Domain local*, *Security*). *Members → Add... → Object Types...* → märgi **Computers** → lisa `WIN11-01`.
 2. GPMC → `C_Tarkvara_Chrome` → vaheleht **Scope** → *Security Filtering*: eemalda *Authenticated Users*, lisa `DL_Tarkvara_Chrome`.
 3. Vaheleht **Delegation** → kontrolli, et *Authenticated Users* oleks loetelus õigusega **Read** (GPMC pakub selle ise lisada; kui mitte, *Add...* → *Authenticated Users* → *Read*). Ilma selleta ei saa arvutid GPO-d lugeda.
 4. Taaskäivita **WIN11-01 kaks korda**: esimesel käivitusel saab arvuti oma uue rühmaliikmesuse, teisel rakendub GPO juba selle järgi.
@@ -393,7 +393,7 @@ gpresult /r /scope user | Select-String 'U_Chrome'
 
    *Kuvatõmmis: GPO redaktor pärast mallide kopeerimist. Vasakul puus on **User Configuration → Policies → Administrative Templates: Policy definitions (ADMX files) retrieved from the central store** all uued kaustad **Microsoft Edge**, **Microsoft Edge – Default Settings (users can override)** ja **Microsoft Edge WebView2** (kaks Google'i kausta on labori 26A Chrome'i mallidest). Paremal on Microsoft Edge'i alamkaustad – need on järgmise tabeli veerus „Kaust”. Kui kausta nimes on „retrieved from the central store”, tulevad mallid keskhoidlast ja kopeerimine õnnestus. Kui Edge'i kaustu pole, sulge redaktor ja ava GPO uuesti.*
 
-2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Labor → Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
+2. **GPO.** Loo kasutaja-GPO `U_Edge_Seaded`, lingi OU-le `Kasutajad`, ja määra *User Configuration → Policies → Administrative Templates → Microsoft Edge* all **kohustuslikud** seaded:
 
    | Kaust (*Microsoft Edge* all) | Seade | Väärtus | Poliitika nimi |
    | --- | --- | --- | --- |

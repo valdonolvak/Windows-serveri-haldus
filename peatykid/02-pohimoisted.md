@@ -31,10 +31,10 @@ Iga termini juures on eestikeelne nimetus, ingliskeelne originaal (sest ekraanil
 | Mets (*forest*) | Kõige kõrgem AD struktuur: ühe või mitme domeeni kogum ühise skeemi ja globaalkataloogiga. Mets on tegelik turvapiir. | Meie mets koosneb ühest domeenist `perenimi.local`. |
 | Puu (*tree*) | Domeenid, millel on järjestikune DNS-nimeruum. | `perenimi.local` + `tartu.perenimi.local`. |
 | Skeem (*schema*) | Reeglid, mis kirjeldavad, milliseid objektitüüpe (klassid) ja atribuute AD-s olla saab. Üks skeem kogu metsale. | Exchange'i paigaldus laiendab skeemi. |
-| Organisatsiooniüksus (*organizational unit*, OU) | Konteiner objektide rühmitamiseks domeeni sees. OU-le saab linkida GPO-sid ja delegeerida haldusõigusi. | `OU=Arvutid,OU=Labor,DC=perenimi,DC=local`. |
+| Organisatsiooniüksus (*organizational unit*, OU) | Konteiner objektide rühmitamiseks domeeni sees. OU-le saab linkida GPO-sid ja delegeerida haldusõigusi. | `OU=Arvutid,DC=perenimi,DC=local`. |
 | Konteiner (*container*) | Vaikimisi olemasolev kaust (nt `Users`, `Computers`), millele **ei saa** GPO-d linkida. Seetõttu loome oma OU-d. | Uued domeeni liidetud arvutid satuvad `CN=Computers`. |
 | Objekt (*object*) | Üks kirje AD-s: kasutaja, arvuti, rühm, printer, OU, GPO. Igal objektil on unikaalne GUID ja SID. | Kasutaja `mari.maasikas`. |
-| DN (*distinguished name*) | Objekti täielik „aadress“ AD-s, kirjutatud alt üles. | `CN=Mari Maasikas,OU=Kasutajad,OU=Labor,DC=perenimi,DC=local`. |
+| DN (*distinguished name*) | Objekti täielik „aadress“ AD-s, kirjutatud alt üles. | `CN=Mari Maasikas,OU=Kasutajad,DC=perenimi,DC=local`. |
 | UPN (*user principal name*) | Kasutaja sisselogimisnimi e-posti kujul. | `mari.maasikas@perenimi.local`. |
 | sAMAccountName | Vana (pre-Windows 2000) sisselogimisnimi kujul `DOMEEN\kasutaja`, kuni 20 märki. | `PERENIMI\mari.maasikas`. |
 | SID (*security identifier*) | Unikaalne turvaidentifikaator, mille järgi Windows õigusi tegelikult kontrollib. Kasutaja ümbernimetamine SID-i ei muuda. | `S-1-5-21-…-1105`. |
