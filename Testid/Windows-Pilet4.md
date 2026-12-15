@@ -6,7 +6,7 @@
 .SYNOPSIS
     Täielik Windows Serveri auditi skript vastavalt 20-punktisele hindamiskriteeriumile.
     Sisaldab osalist hindamist (25% / 75% / 100%) ja detailset GPO XML analüüsi.
-    Käivitada DC1 serveris Domain Admin õigustes.
+    Käivitada AD1 serveris Domain Admin õigustes.
 #>
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -120,10 +120,10 @@ function Check-GPOSettings {
 # 1. SERVERITE NIMED JA IP-D (2.0 punkti)
 # ====================================================================
 $ComputerName = $env:COMPUTERNAME
-Add-Result "Muuta masina nimi DC1" "Masina nimi on DC1" $ComputerName ($ComputerName -eq "DC1") 0.5
+Add-Result "Muuta masina nimi AD1" "Masina nimi on AD1" $ComputerName ($ComputerName -eq "AD1") 0.5
 
-$DC1IP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -eq "Manual" -and $_.InterfaceAlias -notmatch "Loopback" }).IPAddress
-Add-Result "DC1 staatiline IP" "Manuaalne IPv4 seadistus" ($DC1IP -join ", ") ($DC1IP.Count -gt 0) 0.5
+$AD1IP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -eq "Manual" -and $_.InterfaceAlias -notmatch "Loopback" }).IPAddress
+Add-Result "AD1 staatiline IP" "Manuaalne IPv4 seadistus" ($AD1IP -join ", ") ($AD1IP.Count -gt 0) 0.5
 
 $DC2 = Get-ADComputer -Filter "Name -eq 'DC2'"
 Add-Result "WinCore2025 masina nimi DC2" "AD-s eksisteerib arvuti DC2" (if($DC2){"Leitud DC2"}else{"Ei leitud"}) ($DC2 -ne $null) 0.5
@@ -136,10 +136,10 @@ Add-Result "DC2 staatiline IP" "DNS kirje viitab DC2 IP-le" (if($DC2DNS){$DC2DNS
 # 2. AD DS JA DNS TEENUSED (2.5 punkti)
 # ====================================================================
 $Domain = Get-ADDomain
-Add-Result "Seadista DC1 AD DS domeen" "Domeen $ExpectedDomain" $Domain.DNSRoot ($Domain.DNSRoot -eq $ExpectedDomain) 1.0
+Add-Result "Seadista AD1 AD DS domeen" "Domeen $ExpectedDomain" $Domain.DNSRoot ($Domain.DNSRoot -eq $ExpectedDomain) 1.0
 
 $DNSRole = Get-WindowsFeature DNS
-Add-Result "Seadista DC1 DNS teenus" "DNS roll paigaldatud" $DNSRole.InstallState ($DNSRole.Installed) 0.5
+Add-Result "Seadista AD1 DNS teenus" "DNS roll paigaldatud" $DNSRole.InstallState ($DNSRole.Installed) 0.5
 
 $DomainControllers = Get-ADDomainController -Filter *
 $HasTwoDCs = ($DomainControllers.Count -ge 2) -and ($DomainControllers.Name -contains "DC2")
@@ -237,7 +237,7 @@ Add-Result "Domeeni on lisatud kasutaja haldur (Domain Admins)" "OU=Kasutajad ja
 
 
 # KLIENTMASIN (Detailselt tagasi toodud)
-$AllComps = Get-ADComputer -Filter {Name -notlike "DC1" -and Name -notlike "DC2"} -Properties DistinguishedName -ErrorAction SilentlyContinue
+$AllComps = Get-ADComputer -Filter {Name -notlike "AD1" -and Name -notlike "DC2"} -Properties DistinguishedName -ErrorAction SilentlyContinue
 $compTasksMet = 0
 $compDetails = "<ul style='margin:0; padding-left:20px;'>"
 
@@ -272,7 +272,7 @@ Add-Result "Windows 11 klientmasin on lisatud domeeni ja OU-sse Arvutid" "Domeen
 # ====================================================================
 # 5. DNS A-KIRJED JA CSV IMPORT (2.0 punkti)
 # ====================================================================
-$DnsRecords = Get-DnsServerResourceRecord -ZoneName $ExpectedDomain -RRType A | Where-Object {$_.HostName -notmatch "@|gc|DomainDnsZones|ForestDnsZones|DC1|DC2"}
+$DnsRecords = Get-DnsServerResourceRecord -ZoneName $ExpectedDomain -RRType A | Where-Object {$_.HostName -notmatch "@|gc|DomainDnsZones|ForestDnsZones|AD1|DC2"}
 Add-Result "DNS serveris on tehtud A-kirjed kõikide Linux serverite jaoks" "Vähemalt 1 manuaalne A-kirje" "$($DnsRecords.Count) tk leitud" ($DnsRecords.Count -gt 0) 1.0
 
 $TestUsers = @{"Müük"="Aivo Teder"; "Personal"="Andres Karl Kukk"; "Raamatupidamine"="Anette Kuusk"; "Toimetajad"="Anneli Koppel"; "IT"="Anneli Roos"; "Juhtkond"="Annika Rand"; "Haldus"="Erki Niit"}

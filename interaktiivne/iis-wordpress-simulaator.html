@@ -148,7 +148,7 @@ details.gl dd{margin:0}
         <div class="lbl">Ülesanne</div>
         <p id="dq" style="margin:4px 0 8px"></p>
         <div class="bw"><div class="bar"><span class="dots"><span></span><span></span><span></span></span><span class="url" id="dburl"></span></div><div class="pg" id="dbpage"></div></div>
-        <h3 class="sec">IIS-i logi (DC1)</h3>
+        <h3 class="sec">IIS-i logi (AD1)</h3>
         <div class="kv" id="dlog"></div>
       </div>
       <div class="card">
@@ -221,14 +221,14 @@ const FAULTS={
    log:{st:'200 0 0'}},
  spn:{lbl:'SPN HTTP/veeb.perenimi.local puudub',warnOnly:true,
    at:'KDC ei leia ühtki kontot SPN-iga <code>HTTP/veeb.perenimi.local</code> (viga KDC_ERR_S_PRINCIPAL_UNKNOWN), seega Kerberose piletit ei saa. <b>Negotiate langeb tagasi NTLM-ile</b> – sisselogimine töötab, aga nõrgema protokolliga ja iga ühendus tekitab lisaringe. <code>klist</code> ei näita HTTP piletit.',
-   fix:'setspn -L DC1\nsetspn -S HTTP/veeb.perenimi.local DC1\n# kliendis: klist purge, siis ava leht uuesti ja klist',
+   fix:'setspn -L AD1\nsetspn -S HTTP/veeb.perenimi.local AD1\n# kliendis: klist purge, siis ava leht uuesti ja klist',
    br:null,log:null}
 };
 
 /* ================= Komponendid ja servad ================= */
 const NODES={
  K:{x:18,y:190,w:128,h:72,t:'WIN11-01',s:'brauser'},
- N:{x:184,y:44,w:126,h:64,t:'DNS · KDC',s:'DC1 rollid'},
+ N:{x:184,y:44,w:126,h:64,t:'DNS · KDC',s:'AD1 rollid'},
  H:{x:184,y:194,w:126,h:64,t:'http.sys',s:'kerneli draiver · :80'},
  W:{x:336,y:44,w:196,h:376,t:'w3wp.exe',s:'kogum veeb · IIS AppPool\\veeb'},
  P:{x:562,y:44,w:176,h:80,t:'php-cgi.exe',s:'FastCGI · WordPressi kood'},
@@ -253,7 +253,7 @@ const st={
    d:`Brauser jagab URL-i (<i>Uniform Resource Locator</i>) osadeks: skeem <code>http</code> → vaikeport <b>80</b>, hostinimi <code>veeb.perenimi.local</code>, tee <code>${path}</code>. Enne ühenduse loomist on vaja hostinimi IP-aadressiks teisendada.${extra}`,
    s:{URL:url},b:{k:'loading'}}),
  dns:()=>({t:'DNS-päring',n:['K','N'],e:[['KN',2,'DNS · UDP 53']],
-   d:`WIN11-01 küsib oma DNS-serverilt (DC1): mis on <code>veeb.perenimi.local</code> IPv4-aadress? Tsoonis <code>perenimi.local</code> on A-kirje <code>veeb → ${IP}</code>. Vastus jääb kliendi DNS-vahemällu.`,
+   d:`WIN11-01 küsib oma DNS-serverilt (AD1): mis on <code>veeb.perenimi.local</code> IPv4-aadress? Tsoonis <code>perenimi.local</code> on A-kirje <code>veeb → ${IP}</code>. Vastus jääb kliendi DNS-vahemällu.`,
    k:'Resolve-DnsName veeb.perenimi.local\nipconfig /displaydns   # kliendi vahemälu\nipconfig /flushdns     # tühjenda pärast DNS-i parandust',
    f:['dns'],s:{'IP-aadress':IP}}),
  tcp:(req,extra='')=>({t:'TCP-ühendus ja HTTP-päring',n:['K','H'],e:[['KH',1,'TCP 80 · HTTP']],
@@ -400,12 +400,12 @@ const SC=[
     d:'Kaustal <code>/sisene</code> pole anonüümne autentimine lubatud. Windowsi autentimise moodul vastab <b>401 Unauthorized</b> ja ütleb päises, milliseid meetodeid ta tunneb. <code>Negotiate</code> = proovi Kerberost, kui ei saa, siis NTLM-i. See 401 on normaalne osa protsessist – kasutaja seda ei näe.<br>Brauser saadab domeenikasutaja volitused automaatselt (parooli küsimata) ainult siis, kui sait on <b>Local Intranet</b> tsoonis – selle määrab GPO <code>U_Intranet_Tsoon</code>.',
     kv:'HTTP/1.1 401 Unauthorized\nWWW-Authenticate: Negotiate\nWWW-Authenticate: NTLM\n\n# logirida (normaalne!):\n'+logLine('GET','/sisene/','401 2 5'),
     s:{'HTTP olek':'401 (ootab volitusi)'}},
-   {t:'Kerberos: teenusepilet DC1 KDC-lt',n:['K','N'],e:[['KN',2,'Kerberos · 88']],
-    d:`Brauser palub kasutaja <code>${U.name}</code> nimel KDC-lt (<i>Key Distribution Center</i>) teenusepiletit teenusele <b>SPN</b> <code>HTTP/veeb.perenimi.local</code>. KDC otsib AD-st, millisel kontol see SPN on – <code>DC1$</code> (arvutikonto, sest kogum veeb esineb võrgus arvutikontona) – ja krüpteerib pileti selle konto võtmega. Piletis on PAC: kasutaja SID ja tema rühmade SID-id.`,
-    k:'setspn -L DC1     # kas HTTP/veeb.perenimi.local on nimekirjas?\nklist             # kliendis: kas on pilet HTTP/veeb.perenimi.local?',
+   {t:'Kerberos: teenusepilet AD1 KDC-lt',n:['K','N'],e:[['KN',2,'Kerberos · 88']],
+    d:`Brauser palub kasutaja <code>${U.name}</code> nimel KDC-lt (<i>Key Distribution Center</i>) teenusepiletit teenusele <b>SPN</b> <code>HTTP/veeb.perenimi.local</code>. KDC otsib AD-st, millisel kontol see SPN on – <code>AD1$</code> (arvutikonto, sest kogum veeb esineb võrgus arvutikontona) – ja krüpteerib pileti selle konto võtmega. Piletis on PAC: kasutaja SID ja tema rühmade SID-id.`,
+    k:'setspn -L AD1     # kas HTTP/veeb.perenimi.local on nimekirjas?\nklist             # kliendis: kas on pilet HTTP/veeb.perenimi.local?',
     w:['spn']},
    {t:'Uus päring koos piletiga, IIS loob juurdepääsuloa',n:['K','H','W'],c:'auth',e:[['KH',1,'HTTP + Authorization'],['HW',1,'']],
-    d:`Brauser kordab päringut, nüüd päisega <code>Authorization: Negotiate …</code>. IIS (täpsemalt Windowsi autentimise moodul) dekrüpteerib pileti DC1$ võtmega – parooli ei liigu võrgus kordagi – ja loob piletis olevate SID-ide põhjal <b>juurdepääsuloa</b> (<i>access token</i>). Edasi töötleb päringut juba <b>${U.name}</b>, mitte IIS AppPool\\veeb.`,
+    d:`Brauser kordab päringut, nüüd päisega <code>Authorization: Negotiate …</code>. IIS (täpsemalt Windowsi autentimise moodul) dekrüpteerib pileti AD1$ võtmega – parooli ei liigu võrgus kordagi – ja loob piletis olevate SID-ide põhjal <b>juurdepääsuloa</b> (<i>access token</i>). Edasi töötleb päringut juba <b>${U.name}</b>, mitte IIS AppPool\\veeb.`,
     kv:'GET /sisene/ HTTP/1.1\nHost: veeb.perenimi.local\nAuthorization: Negotiate YIIHrAYGKwYBBQUCoIIHoDCCB5ygMDAuBgkqhkiC9xIBAgIG…',
     s:{Identiteet:'PERENIMI\\'+U.name,Rühmad:U.groups.join(', ')}},
    Object.assign({t:'Autoriseerimine: URL Authorization',n:['W'],c:'authz',
@@ -450,7 +450,7 @@ function svg(){
  let o=`<svg viewBox="0 0 760 432" width="100%" role="img" aria-label="Päringu teekonna skeem">
  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--quiet)"/></marker></defs>
  <rect x="166" y="10" width="590" height="420" rx="12" fill="none" stroke="var(--line)" stroke-dasharray="5 4"/>
- <text x="176" y="30" font-size="12.5" fill="var(--quiet)" font-weight="600">DC1 · ${IP} · Windows Server 2022</text>`;
+ <text x="176" y="30" font-size="12.5" fill="var(--quiet)" font-weight="600">AD1 · ${IP} · Windows Server 2022</text>`;
  const actE=new Set((s.e||[]).map(x=>x[0]));
  for(const [id,d] of Object.entries(EDGES)){const on=actE.has(id);
    o+=`<path id="e_${id}" d="${d}" fill="none" stroke="${on?(bad?'var(--bad)':'var(--acc)'):'var(--line)'}" stroke-width="${on?2.5:1.5}"/>`;}
@@ -506,7 +506,7 @@ function stepPanel(){
  if(s.bad){h+=`<div class="box bad"><b class="h">✘ Ahel katkeb siin: ${esc(s.bad.lbl)}</b>${s.bad.at}</div>`;
    h+=`<div class="box check"><b class="h">Kuidas kontrollida ja parandada</b><div class="kv">${esc(s.bad.fix)}</div></div>`;
    const lg=logFor(s.bad,SC[cur]);h+=`<div class="box check"><b class="h">Mida näitab logi?</b><div class="kv">${lg}</div></div>`;}
- else if(s.k)h+=`<div class="box check"><b class="h">Kuidas kontrollida (DC1 PowerShell)</b><div class="kv">${esc(s.k)}</div></div>`;
+ else if(s.k)h+=`<div class="box check"><b class="h">Kuidas kontrollida (AD1 PowerShell)</b><div class="kv">${esc(s.k)}</div></div>`;
  if(!s.bad&&idx===seq.length-1)h+=`<div class="box ok"><b class="h">✔ Päring õnnestus</b>Proovi nüüd mõnda riket või teist stsenaariumi.</div>`;
  document.getElementById('step').innerHTML=h;
  // kontekst

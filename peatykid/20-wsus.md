@@ -25,29 +25,29 @@ WSUS (*Windows Server Update Services*) on Windows Serveri roll, mis laeb Micros
 
 **Uuendusringid (*update rings*):** kinnita uuendus esmalt väikesele testrühmale (IT ja mõni tavaarvuti). Kui nädala jooksul probleeme pole, kinnita see tootmisrühmale. Domeenikontrollereid uuenda ükshaaval.
 
-### 20.2 Paigaldus CORE1-le
+### 20.2 Paigaldus AD2-le
 
 WSUS vajab sünkroonimiseks **internetiühendust** (otse või proksi kaudu) ning vähemalt mitukümmend GB vaba ruumi. Kui laboris internetti pole, saab seadistada serveri, GPO ja rühmad ning näha klientide aruandeid, kuid uuendusi alla ei laeta.
 
-> **NB!** Peatükkides 20.2 ja 20.3 on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). WSUS paigaldatakse CORE1-le, GUI-sammud tehakse DC1-st.
+> **NB!** Peatükkides 20.2 ja 20.3 on sama töö kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). WSUS paigaldatakse AD2-le, GUI-sammud tehakse AD1-st.
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 *Server Manager → Add Roles and Features* → server **CORE1** → *Server Roles*: **Windows Server Update Services** → *Add Features*.
+1. AD1 *Server Manager → Add Roles and Features* → server **AD2** → *Server Roles*: **Windows Server Update Services** → *Add Features*.
 2. *Role Services*: **WID Connectivity** ja **WSUS Services** (mitte *SQL Server Connectivity*).
 3. *Content*: märgi *Store updates in the following location* → `F:\WSUS` → *Install*.
 4. Kollane lipp → **Launch Post-Installation tasks** (sama mis `wsusutil postinstall`); oota teadet *Configuration completed*.
-5. Konsool DC1-le: *Add Roles and Features* → server **DC1** → *Features → Remote Server Administration Tools → Role Administration Tools* → **Windows Server Update Services Tools** → *Install*.
+5. Konsool AD1-le: *Add Roles and Features* → server **AD1** → *Features → Remote Server Administration Tools → Role Administration Tools* → **Windows Server Update Services Tools** → *Install*.
 
 #### Variant B: PowerShell
 
 ```powershell
-# CORE1-l: roll koos WID andmebaasiga
+# AD2-l: roll koos WID andmebaasiga
 Install-WindowsFeature UpdateServices -IncludeManagementTools
 New-Item F:\WSUS -ItemType Directory
 & "C:\Program Files\Update Services\Tools\wsusutil.exe" postinstall CONTENT_DIR=F:\WSUS
 
-# DC1-l haldusvahend (WSUS konsool ühendub core1.perenimi.local:8530)
+# AD1-l haldusvahend (WSUS konsool ühendub ad2.perenimi.local:8530)
 Install-WindowsFeature UpdateServices-RSAT
 ```
 
@@ -55,7 +55,7 @@ Install-WindowsFeature UpdateServices-RSAT
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1: *Tools → Windows Server Update Services* → **Connect to Server**: `core1.perenimi.local`, port **8530** → *Connect*.
+1. AD1: *Tools → Windows Server Update Services* → **Connect to Server**: `ad2.perenimi.local`, port **8530** → *Connect*.
 2. Esimesel avamisel käivitub *WSUS Configuration Wizard* (hiljem *Options → WSUS Server Configuration Wizard*):
    - *Microsoft Update Improvement Program*: eemalda linnuke;
    - *Upstream Server*: **Synchronize from Microsoft Update**; *Proxy*: vajadusel;
@@ -73,7 +73,7 @@ Install-WindowsFeature UpdateServices-RSAT
 #### Variant B: PowerShell
 
 ```powershell
-$w = Get-WsusServer -Name core1.perenimi.local -PortNumber 8530
+$w = Get-WsusServer -Name ad2.perenimi.local -PortNumber 8530
 
 # Keeled
 $conf = $w.GetConfiguration()
@@ -111,11 +111,11 @@ Invoke-WsusServerCleanup -DeclineSupersededUpdates -DeclineExpiredUpdates -Clean
 
 ### 20.4 GPO klientidele
 
-Loo arvutirühmad AD-s: `GG_WSUS_Test` (WIN11-01) ja `GG_WSUS_Tootmine` (WIN11-02, CORE1, DC1). Seejärel kolm GPO-d:
+Loo arvutirühmad AD-s: `GG_WSUS_Test` (WIN11-01) ja `GG_WSUS_Tootmine` (WIN11-02, AD2, AD1). Seejärel kolm GPO-d:
 
 | GPO | Link ja filter | Seaded (*Computer → Policies → Admin Templates → Windows Components → Windows Update*) |
 | --- | --- | --- |
-| `C_WSUS` | Domeen (kõik arvutid) | *Manage updates offered from Windows Server Update Service → Specify intranet Microsoft update service location*: `http://core1.perenimi.local:8530` (mõlemale väljale); *Do not connect to any Windows Update Internet locations* = Enabled; *Manage end user experience → Configure Automatic Updates* = 4 (Auto download and schedule install), kell 03:00 |
+| `C_WSUS` | Domeen (kõik arvutid) | *Manage updates offered from Windows Server Update Service → Specify intranet Microsoft update service location*: `http://ad2.perenimi.local:8530` (mõlemale väljale); *Do not connect to any Windows Update Internet locations* = Enabled; *Manage end user experience → Configure Automatic Updates* = 4 (Auto download and schedule install), kell 03:00 |
 | `C_WSUS_Test` | Domeen, turvafilter `GG_WSUS_Test` | *Enable client-side targeting*: `Testgrupp` |
 | `C_WSUS_Tootmine` | Domeen, turvafilter `GG_WSUS_Tootmine` | *Enable client-side targeting*: `Tootmine` |
 
@@ -137,8 +137,8 @@ Arvutirühma liikmesuse muutus jõustub arvuti taaskäivitamisel. Kliendil kontr
 
 **Sammud:**
 
-1. Kontrolli CORE1-l `F:` kettal vaba ruumi (vähemalt 20 GB) ja internetiühendust (`Test-NetConnection go.microsoft.com -Port 443`).
-2. Paigalda WSUS ja tee `postinstall` (20.2). Paigalda DC1-le WSUS konsool ja ühenda CORE1-ga.
+1. Kontrolli AD2-l `F:` kettal vaba ruumi (vähemalt 20 GB) ja internetiühendust (`Test-NetConnection go.microsoft.com -Port 443`).
+2. Paigalda WSUS ja tee `postinstall` (20.2). Paigalda AD1-le WSUS konsool ja ühenda AD2-ga.
 3. Seadista keel, tooted (Windows 11, Server 2022), klassid ja sünkroonimise ajakava; käivita esimene sünk.
 4. Loo WSUS-i rühmad *Testgrupp* ja *Tootmine* ning vali *Use Group Policy or registry settings on computers*.
 5. Loo AD rühmad `GG_WSUS_Test`, `GG_WSUS_Tootmine` ja lisa arvutid. Loo kolm GPO-d (20.4).

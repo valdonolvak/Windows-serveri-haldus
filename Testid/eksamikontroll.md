@@ -3,7 +3,7 @@ Siin testiks vajalik ps1 skript
 ```powershell
 
 # AD-Lab-Audit.ps1
-# Käivita Domain Admin õigustes DC1 peal
+# Käivita Domain Admin õigustes AD1 peal
 
 $ErrorActionPreference = "SilentlyContinue"
 
@@ -67,9 +67,9 @@ $domainName = $domain.DNSRoot
 
 Add-Result "AD Domeen" "Mingi .local domeen" $domainName ($domainName -like "*.local") 1
 
-# DC1
-$dc1 = Get-ADComputer -Filter "Name -eq 'DC1'"
-Add-Result "DC1 olemas" "DC1" ($(if($dc1){"Leitud"}else{"Puudub"})) ($dc1 -ne $null) 0.5
+# AD1
+$ad1 = Get-ADComputer -Filter "Name -eq 'AD1'"
+Add-Result "AD1 olemas" "AD1" ($(if($ad1){"Leitud"}else{"Puudub"})) ($ad1 -ne $null) 0.5
 
 # DC2
 $dc2 = Get-ADComputer -Filter "Name -eq 'DC2'"
@@ -82,7 +82,7 @@ $ipcfg = Get-NetIPAddress -AddressFamily IPv4 | Where-Object {
 }
 
 $staticFound = $ipcfg | Where-Object {$_.PrefixOrigin -eq "Manual"}
-Add-Result "DC1 staatiline IP" "Manual" ($staticFound.IPAddress -join ", ") ($staticFound.Count -gt 0) 0.5
+Add-Result "AD1 staatiline IP" "Manual" ($staticFound.IPAddress -join ", ") ($staticFound.Count -gt 0) 0.5
 
 # DNS roll
 $dnsRole = Get-WindowsFeature DNS

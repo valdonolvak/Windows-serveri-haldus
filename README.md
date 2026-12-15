@@ -1,10 +1,10 @@
 # Windows Server 2022 haldus — õppematerjal ja laboritööd
 
-Õppematerjal Windows Server 2022 haldusest: mõisted, selgitused, joonised ja 19 laboritööd. Labor töötab **Proxmox VE** keskkonnas: DC1 (Windows Server 2022 Desktop Experience), CORE1 (Windows Server 2022 Server Core), kaks Windows 11 klienti ja üks WDS-klient.
+Õppematerjal Windows Server 2022 haldusest: mõisted, selgitused, joonised ja 19 laboritööd. Labor töötab **Proxmox VE** keskkonnas: AD1 (Windows Server 2022 Desktop Experience), AD2 (Windows Server 2022 Server Core), kaks Windows 11 klienti ja üks WDS-klient.
 
 **Domeeninimi = õppija perekonnanimi.** Kus materjalis on `perenimi`, kirjuta oma perekonnanimi väiketähtedega ja ilma täpitähtedeta (nt Tõnisson → `tonisson.local`, NetBIOS `TONISSON`).
 
-**GUI või PowerShell.** Teenuste paigaldus ja seadistus on kirjeldatud kahel viisil: **Variant A – GUI samm-sammult** (alati esimesena) ja **Variant B – PowerShell**. Piisab ühest: kui teed GUI juhendi järgi, pole PowerShelli osa vaja. Server Core'i (CORE1) GUI-sammud tehakse DC1-st Server Manageri ja MMC-konsoolide kaudu.
+**GUI või PowerShell.** Teenuste paigaldus ja seadistus on kirjeldatud kahel viisil: **Variant A – GUI samm-sammult** (alati esimesena) ja **Variant B – PowerShell**. Piisab ühest: kui teed GUI juhendi järgi, pole PowerShelli osa vaja. Server Core'i (AD2) GUI-sammud tehakse AD1-st Server Manageri ja MMC-konsoolide kaudu.
 
 ## Interaktiivsed harjutused
 

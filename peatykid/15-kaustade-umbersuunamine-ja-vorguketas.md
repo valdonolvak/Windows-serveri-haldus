@@ -1,6 +1,6 @@
 ## 15. Kaustade ümbersuunamine ja isiklik võrguketas
 
-Eesmärk: iga kasutaja **Töölaud** ja **Dokumendid** asuvad serveris, mitte arvutis, ning kasutaja näeb oma isiklikku serverikausta võrgukettana `H:`, mille maht on **100 MB**. Kausta ei loo administraator käsitsi: see tekib automaatselt kasutaja esimesel sisselogimisel kausta `F:\Kasutajad` alla CORE1-l. Kasu: arvuti võib katki minna või kasutaja võib istuda mis tahes arvuti taha, failid on alati samas kohas, varundatud ja DFS-iga DC1-le replikeeritud.
+Eesmärk: iga kasutaja **Töölaud** ja **Dokumendid** asuvad serveris, mitte arvutis, ning kasutaja näeb oma isiklikku serverikausta võrgukettana `H:`, mille maht on **100 MB**. Kausta ei loo administraator käsitsi: see tekib automaatselt kasutaja esimesel sisselogimisel kausta `F:\Kasutajad` alla AD2-l. Kasu: arvuti võib katki minna või kasutaja võib istuda mis tahes arvuti taha, failid on alati samas kohas, varundatud ja DFS-iga AD1-le replikeeritud.
 
 ### 15.1 Mõisted
 
@@ -49,7 +49,7 @@ Nii saab ümbersuunamise sisse lülitada järk-järgult (nt esmalt ainult IT-osa
 
 **Variant A: GUI**
 
-1. DC1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → nimi `DL_Kaustade_Suunamine`, *Group scope* **Domain local**, *Group type* **Security** → OK.
+1. AD1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → nimi `DL_Kaustade_Suunamine`, *Group scope* **Domain local**, *Group type* **Security** → OK.
 2. Topeltklikk rühmal → vahekaart *General* → *Description*: „Kaustade ümbersuunamine ja H: ketas“.
 3. Vahekaart **Members** → *Add...* → `GG_IT; GG_Raamatupidamine; GG_Myyk` → *Check Names* → OK → OK.
 4. Kontroll: kasutaja omadustes vahekaart *Member Of* näitab tema globaalrühma. Rühma liikmesus jõustub kasutaja **järgmisel sisselogimisel**.
@@ -81,7 +81,7 @@ Kuidas see töötab: kui Mari esimest korda sisse logib, loob kaustade ümbersuu
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 File Exploreris ava `\\CORE1\F$` → paremklikk `Kasutajad` → *Properties → Security → Advanced*.
+1. AD1 File Exploreris ava `\\AD2\F$` → paremklikk `Kasutajad` → *Properties → Security → Advanced*.
 2. **Disable inheritance** → **Remove all inherited permissions from this object**.
 3. *Add* → *Select a principal* `SYSTEM` → *Basic permissions*: **Full control**, *Applies to*: *This folder, subfolders and files* → OK.
 4. *Add* → `Domain Admins` → **Full control**, *This folder, subfolders and files* → OK.
@@ -114,7 +114,7 @@ Kuidas see töötab: kui Mari esimest korda sisse logib, loob kaustade ümbersuu
 #### Variant B: PowerShell (icacls)
 
 ```powershell
-# CORE1-l: pärimine maha ja õigused Microsofti soovituse järgi
+# AD2-l: pärimine maha ja õigused Microsofti soovituse järgi
 icacls F:\Kasutajad /inheritance:r
 icacls F:\Kasutajad /grant:r "SYSTEM:(OI)(CI)F" "PERENIMI\Domain Admins:(OI)(CI)F" "CREATOR OWNER:(OI)(CI)(IO)F"
 icacls F:\Kasutajad /grant "PERENIMI\DL_Kaustade_Suunamine:(RD,AD,X,RA,REA,RC)"
@@ -190,7 +190,7 @@ Logid kliendil: *Applications and Services Logs → Microsoft → Windows → Fo
    <img src="https://github.com/user-attachments/assets/45f8de2c-9a38-406a-a483-9a6faec71d5c" alt="Vaata, milline see aken välja näeb (Documents → Location)" width="450">
 
    *Vaata, milline see aken välja näeb (Documents → Location)*
-8. Kontrolli CORE1-l: `F:\Kasutajad\juhan.juurikas` on tekkinud, `Get-FsrmQuota -Path F:\Kasutajad\juhan.juurikas` näitab 100 MB. Kontrolli DC1-l, et kaust replikeerus ka `F:\Kasutajad`.
+8. Kontrolli AD2-l: `F:\Kasutajad\juhan.juurikas` on tekkinud, `Get-FsrmQuota -Path F:\Kasutajad\juhan.juurikas` näitab 100 MB. Kontrolli AD1-l, et kaust replikeerus ka `F:\Kasutajad`.
 9. Salvesta Töölauale fail ja logi sisse **teise** arvutisse (WIN11-01) sama kasutajaga: fail on Töölaual olemas.
 10. Testi kvooti: kopeeri `H:`-le 120 MB faile – peab ebaõnnestuma.
 11. Testi privaatsust: kasutajana `liis.lepp` ava `\\perenimi.local\Andmed\Kasutajad` – näha on ainult tema enda kaust; `\\perenimi.local\Andmed\Kasutajad\juhan.juurikas` annab *Access denied*.

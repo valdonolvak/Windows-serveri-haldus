@@ -32,21 +32,21 @@ Olulised piirangud:
 
 ### 13.3 Paigaldus ja üldseaded
 
-> **NB!** Peatükkides 13.3–13.6 on iga töö kirjeldatud kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). FSRM paigaldatakse CORE1-le, GUI-sammud tehakse DC1-st.
+> **NB!** Peatükkides 13.3–13.6 on iga töö kirjeldatud kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). FSRM paigaldatakse AD2-le, GUI-sammud tehakse AD1-st.
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 *Server Manager → Add Roles and Features* → server **CORE1** → *Server Roles → File and Storage Services → File and iSCSI Services* → märgi **File Server Resource Manager** → *Add Features* → *Install*.
-2. Konsool DC1-le: *Add Roles and Features* → server **DC1** → *Features → Remote Server Administration Tools → Role Administration Tools → File Services Tools* → **File Server Resource Manager Tools** → *Install*.
-3. *Tools → File Server Resource Manager* (`fsrm.msc`) → paremklikk *File Server Resource Manager (Local)* → **Connect to Another Computer** → `CORE1` → OK.
-4. Paremklikk *File Server Resource Manager (CORE1)* → **Configure Options...**:
+1. AD1 *Server Manager → Add Roles and Features* → server **AD2** → *Server Roles → File and Storage Services → File and iSCSI Services* → märgi **File Server Resource Manager** → *Add Features* → *Install*.
+2. Konsool AD1-le: *Add Roles and Features* → server **AD1** → *Features → Remote Server Administration Tools → Role Administration Tools → File Services Tools* → **File Server Resource Manager Tools** → *Install*.
+3. *Tools → File Server Resource Manager* (`fsrm.msc`) → paremklikk *File Server Resource Manager (Local)* → **Connect to Another Computer** → `AD2` → OK.
+4. Paremklikk *File Server Resource Manager (AD2)* → **Configure Options...**:
    - vahekaart *Email Notifications*: *SMTP server* `smtp.perenimi.local`, *Default administrator recipients* `it@perenimi.local`, *From* `fsrm@perenimi.local` (kui SMTP-serverit pole, jäta tühjaks – kasutame sündmuste logi);
    - vahekaart *Report Locations*: `F:\FSRM\Aruanded\Intsidendid`, `...\Ajastatud`, `...\Kohe` → OK.
 
 #### Variant B: PowerShell
 
 ```powershell
-# CORE1-l
+# AD2-l
 Install-WindowsFeature FS-Resource-Manager -IncludeManagementTools
 
 # E-posti teavitused (kui laboris on SMTP-server; muidu kasuta sündmuste logi)
@@ -62,7 +62,7 @@ Set-FsrmSetting -ReportLocationIncident F:\FSRM\Aruanded\Intsidendid `
 
 #### Variant A: GUI (samm-sammult)
 
-1. `fsrm.msc` (ühendatud CORE1-ga) → *Quota Management → Quota Templates* → paremklikk **Create Quota Template...**:
+1. `fsrm.msc` (ühendatud AD2-ga) → *Quota Management → Quota Templates* → paremklikk **Create Quota Template...**:
    - *Template name* `Kasutaja 100 MB`, *Limit* **100 MB**, **Hard quota**;
    - *Add...* → *Generate notifications when usage reaches (%)* **85** → vahekaart **Event Log** → märgi *Send warning to event log* → kirjuta teade (muutujad *Insert Variable* nupust, nt `[Source Io Owner]`, `[Quota Used Percent]`) → OK;
    - *Add...* → **100** % → *Event Log* → teade „Kvoot täis“ → OK → OK.
@@ -101,7 +101,7 @@ New-FsrmQuota -Path F:\Osakonnad\Raamatupidamine -Template "Osakond 5 GB pehme"
 Get-FsrmQuota | Select-Object Path, @{n='Piir_MB';e={$_.Size/1MB}}, @{n='Kasutus_MB';e={[math]::Round($_.Usage/1MB,1)}}, SoftLimit
 ```
 
-Muutujad nagu `[Source Io Owner]`, `[Quota Path]`, `[Quota Used Percent]` asendab FSRM teate saatmisel tegelike väärtustega. Teated ilmuvad CORE1 logis *Application*, allikas **SRMSVC**, sündmus 12325 (kvoodi lävi).
+Muutujad nagu `[Source Io Owner]`, `[Quota Path]`, `[Quota Used Percent]` asendab FSRM teate saatmisel tegelike väärtustega. Teated ilmuvad AD2 logis *Application*, allikas **SRMSVC**, sündmus 12325 (kvoodi lävi).
 
 ### 13.5 Failiekraanid
 
@@ -110,7 +110,7 @@ Muutujad nagu `[Source Io Owner]`, `[Quota Path]`, `[Quota Used Percent]` asenda
 1. *File Screening Management → File Groups* → paremklikk **Create File Group...** → *File group name* `Meedia` → *Files to include*: lisa ükshaaval `*.mp3`, `*.mp4`, `*.mkv`, `*.avi`, `*.wav`, `*.flac` (iga järel *Add*) → OK.
 2. **Aktiivne ekraan:** *File Screens* → paremklikk **Create File Screen...** → *File screen path* `F:\Osakonnad` → **Define custom file screen properties** → *Custom Properties...* → **Active screening**, märgi rühm `Meedia` → vahekaart *Event Log*: *Send warning to event log* + teade → OK → *Create* → **Save the custom file screen without creating a template** → OK.
 3. **Passiivne ekraan:** sama tee `F:\Yldine` → **Passive screening**, rühm **Executable Files** → *Event Log* teade → *Create*.
-4. **Erand:** loo kaust `\\CORE1\F$\Osakonnad\IT\Koolitusvideod` → *File Screens* → paremklikk **Create File Screen Exception...** → *Exception path* see kaust → märgi `Meedia` → OK.
+4. **Erand:** loo kaust `\\AD2\F$\Osakonnad\IT\Koolitusvideod` → *File Screens* → paremklikk **Create File Screen Exception...** → *Exception path* see kaust → märgi `Meedia` → OK.
 
 ![Skeem · FSRM: File Screen Properties](joonised/13-skeem-fsrm-ekraan.png)
 
@@ -164,21 +164,21 @@ New-FsrmStorageReport -Name "Nädalaaruanne" -Namespace @("F:\") -ReportType Lar
 
 ### Labor 11. FSRM: kvoodid, failiekraanid ja aruanded
 
-**Eesmärk:** seadistada CORE1-l kvoodid, failiekraanid ja aruanded ning testida neid kliendist.
+**Eesmärk:** seadistada AD2-l kvoodid, failiekraanid ja aruanded ning testida neid kliendist.
 
-**Eeldused:** Labor 7 on tehtud, CORE1 andmeketas on `F:` (kui see oli `D:`, muuda täht: `Get-Partition -DriveLetter D | Set-Partition -NewDriveLetter F`, seejärel kontrolli jagamised üle: `Get-SmbShare`).
+**Eeldused:** Labor 7 on tehtud, AD2 andmeketas on `F:` (kui see oli `D:`, muuda täht: `Get-Partition -DriveLetter D | Set-Partition -NewDriveLetter F`, seejärel kontrolli jagamised üle: `Get-SmbShare`).
 
 **Sammud:**
 
-1. Paigalda FSRM ja ühenda DC1-st `fsrm.msc` CORE1-ga.
+1. Paigalda FSRM ja ühenda AD1-st `fsrm.msc` AD2-ga.
 2. Loo kaust `F:\Kasutajad` (õigused ja jagamine tehakse Labor 13-s).
 3. Loo kvoodimallid `Kasutaja 100 MB` (range, läved 85% ja 100%) ja `Osakond 5 GB pehme`.
 4. Rakenda automaatkvoot `F:\Kasutajad` ja pehme kvoot `F:\Osakonnad\Raamatupidamine`.
 5. Loo testkaust `F:\Kasutajad\test` ja kontrolli: `Get-FsrmQuota -Path F:\Kasutajad\test` peab näitama 100 MB piiri, kuigi sa ise seda kaustale ei määranud.
 6. Loo failirühm `Meedia` ja aktiivne ekraan `F:\Osakonnad`; passiivne ekraan `F:\Yldine` käivitatavatele failidele; erand `F:\Osakonnad\IT\Koolitusvideod`.
 7. WIN11-02-l kasutajana `mari.maasikas`: proovi salvestada `laul.mp3` kausta Raamatupidamine (peab ebaõnnestuma) ja `programm.exe` üldkausta (õnnestub, kuid logitakse).
-8. Testi kvooti: loo testkaustas 120 MB fail CORE1-l `fsutil file createnew F:\Kasutajad\test\suur.bin 125829120` – peab ebaõnnestuma. 90 MB fail õnnestub ja logisse tekib 85% hoiatus.
-9. Vaata sündmusi: `Get-WinEvent -ComputerName CORE1 -FilterHashtable @{LogName='Application'; ProviderName='SRMSVC'} -MaxEvents 10`.
+8. Testi kvooti: loo testkaustas 120 MB fail AD2-l `fsutil file createnew F:\Kasutajad\test\suur.bin 125829120` – peab ebaõnnestuma. 90 MB fail õnnestub ja logisse tekib 85% hoiatus.
+9. Vaata sündmusi: `Get-WinEvent -ComputerName AD2 -FilterHashtable @{LogName='Application'; ProviderName='SRMSVC'} -MaxEvents 10`.
 10. Tee kohene aruanne (*Quota Usage*, *File Screening Audit*) ja ava HTML aruandekaustast.
 11. Kustuta testkaust `F:\Kasutajad\test`.
 

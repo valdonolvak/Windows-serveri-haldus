@@ -34,8 +34,8 @@ Get-WindowsFeature | Where-Object Installed
 Install-WindowsFeature DHCP -IncludeManagementTools
 
 # Kaughaldus
-Enter-PSSession -ComputerName CORE1             # interaktiivne seanss
-Invoke-Command -ComputerName CORE1, DC1 -ScriptBlock { Get-Service DNS }   # üks käsk mitmes masinas
+Enter-PSSession -ComputerName AD2             # interaktiivne seanss
+Invoke-Command -ComputerName AD2, AD1 -ScriptBlock { Get-Service DNS }   # üks käsk mitmes masinas
 ```
 
 **Tähtis eristus:** `-IncludeManagementTools` paigaldab koos rolliga ka haldustööriistad. Server Core'is GUI tööriistu ei paigaldata, kuid PowerShelli moodul paigaldatakse.
@@ -44,14 +44,14 @@ Invoke-Command -ComputerName CORE1, DC1 -ScriptBlock { Get-Service DNS }   # ük
 
 Core'i haldamiseks on kolm peamist viisi:
 
-1. **Server Manager DC1-l:** *Manage → Add Servers → Active Directory → Find Now* → lisa CORE1. Pärast seda saab CORE1-le rolle paigaldada (*Add Roles and Features* → vali sihtserveriks CORE1) ja paremklikiga avada tema MMC tööriistu.
-2. **MMC tööriistad DC1-l või WIN11-01-l:** näiteks `dhcpmgmt.msc` → *Add Server* → `core1.perenimi.local`. *Computer Management* (`compmgmt.msc`) → *Connect to another computer*.
-3. **PowerShell Remoting:** `Enter-PSSession CORE1` või `Invoke-Command`.
+1. **Server Manager AD1-l:** *Manage → Add Servers → Active Directory → Find Now* → lisa AD2. Pärast seda saab AD2-le rolle paigaldada (*Add Roles and Features* → vali sihtserveriks AD2) ja paremklikiga avada tema MMC tööriistu.
+2. **MMC tööriistad AD1-l või WIN11-01-l:** näiteks `dhcpmgmt.msc` → *Add Server* → `ad2.perenimi.local`. *Computer Management* (`compmgmt.msc`) → *Connect to another computer*.
+3. **PowerShell Remoting:** `Enter-PSSession AD2` või `Invoke-Command`.
 
-Kui kaughaldus ei tööta, kontrolli järjekorras: nimelahendust (`Resolve-DnsName core1`), ühendust (`Test-NetConnection core1 -Port 5985`), WinRM-i (`winrm quickconfig` Core'is) ja tulemüüri reegleid (*Remote Event Log Management*, *Remote Service Management*, *Windows Firewall Remote Management* MMC kaughalduseks).
+Kui kaughaldus ei tööta, kontrolli järjekorras: nimelahendust (`Resolve-DnsName ad2`), ühendust (`Test-NetConnection ad2 -Port 5985`), WinRM-i (`winrm quickconfig` Core'is) ja tulemüüri reegleid (*Remote Event Log Management*, *Remote Service Management*, *Windows Firewall Remote Management* MMC kaughalduseks).
 
 ```powershell
-# CORE1-l: luba MMC kaughalduse tulemüüri reeglid
+# AD2-l: luba MMC kaughalduse tulemüüri reeglid
 Enable-NetFirewallRule -DisplayGroup "Remote Event Log Management"
 Enable-NetFirewallRule -DisplayGroup "Remote Service Management"
 Enable-NetFirewallRule -DisplayGroup "Remote Volume Management"
@@ -89,7 +89,7 @@ Add-WindowsCapability -Online -Name Rsat.GroupPolicy.Management.Tools~~~~0.0.1.0
 Add-WindowsCapability -Online -Name Rsat.ServerManager.Tools~~~~0.0.1.0
 ```
 
-Kui laboril pole internetti, tuleb kasutada *Features on Demand* ISO-tõmmisfaili (`-Source` parameeter) või hallata DC1-st.
+Kui laboril pole internetti, tuleb kasutada *Features on Demand* ISO-tõmmisfaili (`-Source` parameeter) või hallata AD1-st.
 
 ---
 

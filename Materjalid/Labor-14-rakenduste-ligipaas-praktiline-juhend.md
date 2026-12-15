@@ -35,7 +35,7 @@ Kasutatakse viit mehhanismi, mis kõik vaatavad ainult rakendusrühma `DL_APP_�
 | **WIN11-01** | Windows 11 Pro/Enterprise | testarvuti: Kati ja Liis | DHCP |
 | **WIN11-02** | Windows 11 Pro/Enterprise | testarvuti: Mari | DHCP |
 
-> **Nimed.** Peatükkides 13–18 on samade masinate nimed **DC1** (= AD1) ja **CORE1** (= AD2). Kus juhendis on `perenimi`, kirjuta oma domeeni nimi (nt `tonisson.local`, NetBIOS `TONISSON`).
+> **Nimed.** Serverite nimed on **AD1** ja **AD2**. Kus juhendis on `perenimi`, kirjuta oma domeeni nimi (nt `tonisson.local`, NetBIOS `TONISSON`).
 
 > **GUI või PowerShell.** Iga etapp on kirjeldatud kahel viisil: **A) GUI** ja **B) PowerShell**. Piisab ühest. Mõned asjad (MSI paketi lisamine, otseteed, AppLocker) saab teha ainult GUI-s – seal on ainult A.
 

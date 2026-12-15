@@ -16,7 +16,7 @@ Tootmises soovitab Microsoft WDS-i täieliku paigaldusahela asemel kasutada Conf
 
 1. WDS-KLIENT lülitatakse sisse, püsivara käivitab võrgukaardi PXE kliendi.
 2. Klient saadab DHCPDISCOVER-i koos märkega „olen PXE klient“ (valik 60 = `PXEClient`) ja arhitektuuriga (valik 93, nt x64 UEFI).
-3. CORE1 (DHCP) pakub IP-aadressi. Samal ajal vastab DC1 (WDS) PXE-pakkumisega: „alglaadimisfail on minu juures, `boot\x64\wdsmgfw.efi`“.
+3. AD2 (DHCP) pakub IP-aadressi. Samal ajal vastab AD1 (WDS) PXE-pakkumisega: „alglaadimisfail on minu juures, `boot\x64\wdsmgfw.efi`“.
 4. Klient laeb TFTP-ga (UDP 69) alglaadimisprogrammi, kasutaja vajutab **F12** (või Enter) võrgust käivitamiseks.
 5. Laaditakse WDS-i alglaadimishaldur ja valitud alglaadimistõmmis (meie kohandatud WinPE) mällu.
 6. WinPE käivitub, `startnet.cmd` ühendab paigaldusjagamise ja käivitab `setup.exe` vastusfailiga.
@@ -26,7 +26,7 @@ Tootmises soovitab Microsoft WDS-i täieliku paigaldusahela asemel kasutada Conf
 
 *Joonis: PXE-paigaldus laboris · klient, DHCP ja WDS*
 
-DHCP ja WDS vastavad samale DISCOVER-ile eraldi: CORE1 annab aadressi, DC1 ütleb, kust alglaadimisfail tuleb.
+DHCP ja WDS vastavad samale DISCOVER-ile eraldi: AD2 annab aadressi, AD1 ütleb, kust alglaadimisfail tuleb.
 
 ### 9.3 WDS ja DHCP samas või eri serveris
 
@@ -37,7 +37,7 @@ DHCP ja WDS vastavad samale DISCOVER-ile eraldi: CORE1 annab aadressi, DC1 ütle
 | Klient teises alamvõrgus | Ruuteril IP helper / DHCP relay nii DHCP- kui ka WDS-serveri aadressile. |
 | DHCP valikud 066/067 | Väldi: need suunavad kõik kliendid ühe faili juurde ega erista BIOS-i ja UEFI-t. Sobivad ainult siis, kui muud võimalust pole. |
 
-### 9.4 WDS-i paigaldus ja seadistus DC1-l
+### 9.4 WDS-i paigaldus ja seadistus AD1-l
 
 WDS vajab: AD-d (integreeritud režiimis), toimivat DNS-i ja DHCP-d võrgus ning NTFS-köidet tõmmiste jaoks (mitte süsteemiketast).
 
@@ -45,12 +45,12 @@ WDS vajab: AD-d (integreeritud režiimis), toimivat DNS-i ja DHCP-d võrgus ning
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1 *Server Manager → Add Roles and Features* → server **DC1** → *Server Roles*: **Windows Deployment Services** → *Add Features* → *Role Services*: **Deployment Server** ja **Transport Server** → *Install*.
-2. *Tools → Windows Deployment Services* (`wdsmgmt.msc`) → *Servers* → paremklikk **DC1** → **Configure Server** → *Next*.
+1. AD1 *Server Manager → Add Roles and Features* → server **AD1** → *Server Roles*: **Windows Deployment Services** → *Add Features* → *Role Services*: **Deployment Server** ja **Transport Server** → *Install*.
+2. *Tools → Windows Deployment Services* (`wdsmgmt.msc`) → *Servers* → paremklikk **AD1** → **Configure Server** → *Next*.
 3. *Install Options*: **Integrated with Active Directory**.
 4. *Remote Installation Folder Location*: `E:\RemoteInstall` (mitte süsteemiketas).
 5. *PXE Server Initial Settings*: **Respond to all client computers (known and unknown)** → *Next*. Lõpus eemalda linnuke *Add images to the server now* → *Finish*.
-6. Paremklikk **DC1 → Properties** → vahekaart **Boot**: nii *Known clients* kui ka *Unknown clients* → **Require the user to press the F12 key to continue the PXE boot**.
+6. Paremklikk **AD1 → Properties** → vahekaart **Boot**: nii *Known clients* kui ka *Unknown clients* → **Require the user to press the F12 key to continue the PXE boot**.
 7. Samas aknas vahekaart **AD DS** → *Computer Account Location* → **The following location** → *Browse* → `Labor → Arvutid` → OK.
 
 #### Variant B: PowerShell
@@ -71,7 +71,7 @@ wdsutil /Set-Server /NewMachineOU /Type:Custom /OU:"OU=Arvutid,OU=Labor,DC=peren
 
 ### 9.5 Kohandatud WinPE alglaadimistõmmis
 
-Kohandatud WinPE tehakse **Windows ADK** ja selle **WinPE lisandmooduli** abil (mõlemad tasuta Microsofti saidilt; vali Windows 11 versioonile vastav ADK). Paigalda need DC1-le.
+Kohandatud WinPE tehakse **Windows ADK** ja selle **WinPE lisandmooduli** abil (mõlemad tasuta Microsofti saidilt; vali Windows 11 versioonile vastav ADK). Paigalda need AD1-le.
 
 1. Ava *Deployment and Imaging Tools Environment* administraatorina.
 2. Loo töökaust: `copype amd64 C:\WinPE_amd64`
@@ -86,9 +86,9 @@ Kohandatud WinPE tehakse **Windows ADK** ja selle **WinPE lisandmooduli** abil (
 ```bat
 wpeinit
 rem Oota, kuni võrk on üleval
-ping -n 6 dc1.perenimi.local >nul
+ping -n 6 ad1.perenimi.local >nul
 rem Paigaldusjagamine, ainult lugemisõigusega teenusekonto
-net use Z: \\dc1.perenimi.local\Win11$ /user:PERENIMI\svc-deploy
+net use Z: \\ad1.perenimi.local\Win11$ /user:PERENIMI\svc-deploy
 Z:\setup.exe /unattend:Z:\autounattend.xml
 ```
 

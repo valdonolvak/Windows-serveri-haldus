@@ -2,7 +2,7 @@
 # Käivita AD1-l administraatorina:
 #   Set-ExecutionPolicy -Scope Process Bypass -Force
 #   .\Labor14-kontroll.ps1                 # vaikimisi failiserver AD2
-#   .\Labor14-kontroll.ps1 -Failiserver CORE1
+#   .\Labor14-kontroll.ps1 -Failiserver AD2
 # Skript ainult loeb – ta ei muuda midagi.
 
 param([string]$Failiserver = 'AD2')

@@ -59,7 +59,7 @@ Virtuaalmasinad asuvad kooli Proxmox VE serveris, kuhu pääsed veebibrauseriga:
 
 *Joonis: laborikeskkonna topoloogia · 2 serverit, 3 klienti*
 
-Serverid kasutavad staatilisi aadresse, kliendid saavad aadressi CORE1 DHCP-st; WDS-KLIENT (esile tõstetud) käivitub võrgust ja saab Windows 11 DC1 WDS-ist.
+Serverid kasutavad staatilisi aadresse, kliendid saavad aadressi AD2 DHCP-st; WDS-KLIENT (esile tõstetud) käivitub võrgust ja saab Windows 11 AD1 WDS-ist.
 
 **Võrguplaan:** võrk 192.168.10.0/24, vaikelüüs 192.168.10.1 (kui laboris on ruuter/NAT internetti pääsuks; kui pole, jäetakse lüüs tühjaks), domeeninimi `perenimi.local`, NetBIOS-nimi `PERENIMI`. DHCP jagab aadresse vahemikust 192.168.10.100–192.168.10.200.
 

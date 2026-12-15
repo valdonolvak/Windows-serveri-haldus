@@ -50,7 +50,7 @@ Mehhanismid ei tea midagi osakondadest: nad vaatavad ainult `DL_APP_` rühma. Ke
 
 #### Variant A: GUI (samm-sammult)
 
-1. DC1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → nimi `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda rühmadele `DL_APP_Firefox`, `DL_APP_VLC`, `DL_APP_Raamat`, `DL_APP_Intranet`.
+1. AD1: `dsa.msc` → paremklikk `Labor → Ryhmad` → *New → Group* → nimi `DL_APP_7Zip`, *Group scope* **Domain local**, *Group type* **Security** → OK. Korda rühmadele `DL_APP_Firefox`, `DL_APP_VLC`, `DL_APP_Raamat`, `DL_APP_Intranet`.
 2. Topeltklikk rühmal → vahekaart **Members** → *Add...* → kirjuta globaalrühmad (mitu korraga semikooloniga, nt `GG_IT; GG_Myyk`) → *Check Names* → OK:
    - `DL_APP_7Zip` ← `GG_IT`
    - `DL_APP_Firefox` ← `GG_IT`, `GG_Raamatupidamine`, `GG_Myyk`
@@ -77,7 +77,7 @@ Add-ADGroupMember DL_APP_Intranet -Members GG_Myyk, GG_IT
 
 ### 16.4 Tarkvara paigaldus GPO-ga
 
-1. **Jagamine:** CORE1 `F:\Tarkvara`, jagatud nimega `Tarkvara` ja lisatud DFS nimeruumi kaustana `\\perenimi.local\Andmed\Tarkvara`. Õigused: *Authenticated Users* ja *Domain Computers* – Read, *Domain Admins* – Full. GPO-s tuleb paketi tee alati anda **UNC-teena**, mitte `F:\...`, sest klient loeb paketti võrgust.
+1. **Jagamine:** AD2 `F:\Tarkvara`, jagatud nimega `Tarkvara` ja lisatud DFS nimeruumi kaustana `\\perenimi.local\Andmed\Tarkvara`. Õigused: *Authenticated Users* ja *Domain Computers* – Read, *Domain Admins* – Full. GPO-s tuleb paketi tee alati anda **UNC-teena**, mitte `F:\...`, sest klient loeb paketti võrgust.
 2. **MSI paketid:** laadi tootja kodulehelt alla 64-bitised MSI-failid (7-Zip `7z...-x64.msi`, Firefox MSI, VLC MSI) ja kopeeri kausta.
 3. **GPO iga rakenduse jaoks**, nt `U_APP_7Zip`, lingitud OU-le `Kasutajad`: *User → Policies → Software Settings → Software installation → New → Package* → `\\perenimi.local\Andmed\Tarkvara\7z-x64.msi` → **Assigned**. Paketi omadused → *Deployment*: märgi **Install this application at logon** ja **Uninstall this application when it falls out of the scope of management**.
 4. **Turvafilter:** GPO *Scope* vahekaardil eemalda *Authenticated Users*, lisa `DL_APP_7Zip`. Vahekaardil *Delegation* lisa *Authenticated Users* õigusega **Read** (ilma *Apply*), sest MS16-072 järel loeb kasutaja GPO-d arvutikonto kaudu; ilma selleta ei rakendu GPO kellelegi.
@@ -134,7 +134,7 @@ IIS-is saab saidi alamkausta piirata AD rühmaga. Selleks lülitatakse kaustal v
 </configuration>
 ```
 
-Autentimise seaded tehakse IIS Manageris (*Sites → veeb → sisene → Authentication*: *Anonymous* = Disabled, *Windows Authentication* = Enabled), sest need sektsioonid on vaikimisi serveri tasemel lukus. Et brauser logiks domeenikasutaja automaatselt sisse (ilma parooliküsimuseta), peab sait olema **Local Intranet** tsoonis: GPO `U_Intranet_Tsoon` → *User → Admin Templates → Windows Components → Internet Explorer → Internet Control Panel → Security Page → Site to Zone Assignment List*: `veeb.perenimi.local` = `1`. Kirjuta nimi **ilma protokollita** – siis kehtib tsoon nii `http://` kui ka `https://` aadressile (Labor 15 kasutab esmalt HTTP-d, peatükis 18 lisandub HTTPS). Kontroll kliendis: `gpresult /r /scope:user` peab näitama `U_Intranet_Tsoon` rakendununa. Kerberose jaoks registreeri SPN: `setspn -S HTTP/veeb.perenimi.local DC1`. Praktiline seadistus tehakse Labor 15-s.
+Autentimise seaded tehakse IIS Manageris (*Sites → veeb → sisene → Authentication*: *Anonymous* = Disabled, *Windows Authentication* = Enabled), sest need sektsioonid on vaikimisi serveri tasemel lukus. Et brauser logiks domeenikasutaja automaatselt sisse (ilma parooliküsimuseta), peab sait olema **Local Intranet** tsoonis: GPO `U_Intranet_Tsoon` → *User → Admin Templates → Windows Components → Internet Explorer → Internet Control Panel → Security Page → Site to Zone Assignment List*: `veeb.perenimi.local` = `1`. Kirjuta nimi **ilma protokollita** – siis kehtib tsoon nii `http://` kui ka `https://` aadressile (Labor 15 kasutab esmalt HTTP-d, peatükis 18 lisandub HTTPS). Kontroll kliendis: `gpresult /r /scope:user` peab näitama `U_Intranet_Tsoon` rakendununa. Kerberose jaoks registreeri SPN: `setspn -S HTTP/veeb.perenimi.local AD1`. Praktiline seadistus tehakse Labor 15-s.
 
 ### 16.8 Rakenduse enda õigused: kaks taset ühes rakenduses
 
@@ -150,9 +150,9 @@ Rakendus `Laoseis.ps1` on lihtne PowerShelli vormiga programm, mis loeb ja salve
 | Kontroll | Kus | Mida teeb | Kas on turvameede? |
 | --- | --- | --- | --- |
 | Otsetee (GPP + ILT) | Kasutaja töölaud | Otsetee on ainult `DL_APP_Laoseis` liikmetel | Ei – mugavus |
-| NTFS kaustal `Laoseis` | CORE1 | Programmi ja andmeid saavad lugeda ainult `DL_APP_Laoseis` liikmed; ABE peidab kausta teistelt | **Jah** |
+| NTFS kaustal `Laoseis` | AD2 | Programmi ja andmeid saavad lugeda ainult `DL_APP_Laoseis` liikmed; ABE peidab kausta teistelt | **Jah** |
 | Rakenduse kontroll `IsInRole()` | Rakendus ise | Kui kasutaja pole `DL_APP_Laoseis_Muutja` liige, on tabel kirjutuskaitstud ja nupp „Salvesta“ hall | Ei – mugavus (kasutaja saab skripti kopeerida ja muuta) |
-| NTFS kaustal `andmed` | CORE1 | Faili saavad muuta ainult `DL_APP_Laoseis_Muutja` liikmed | **Jah** |
+| NTFS kaustal `andmed` | AD2 | Faili saavad muuta ainult `DL_APP_Laoseis_Muutja` liikmed | **Jah** |
 
 Rakendus küsib rühmaliikmesust Windowsilt nii:
 
@@ -171,7 +171,7 @@ $muutja = $roll.IsInRole("$env:USERDOMAIN\DL_APP_Laoseis_Muutja")  # $true või 
 Kõik mehhanismid vaatavad kasutaja **juurdepääsuluba**. Seepärast on esimene samm alati kontrollida, kas rühm on AD-s õigesti **ja** kas see on jõudnud kasutaja tokenisse.
 
 ```powershell
-# DC1: kas rühmad on AD-s õigesti?
+# AD1: kas rühmad on AD-s õigesti?
 Get-ADPrincipalGroupMembership liis.lepp | Select-Object Name
 Get-ADGroupMember DL_APP_VLC -Recursive | Select-Object SamAccountName
 
@@ -207,7 +207,7 @@ gpresult /h C:\Users\Public\gp.html     # sama HTML-aruandena
 **Sammud:**
 
 1. Loo rakendusrühmad ja liikmesused (16.3 skript). Kontrolli `Get-ADGroupMember DL_APP_Firefox -Recursive`.
-2. Loo CORE1-l `F:\Tarkvara`, jaga see ja lisa DFS nimeruumi kaustana `Tarkvara`. Kopeeri sinna 7-Zip, Firefox ja VLC MSI-failid.
+2. Loo AD2-l `F:\Tarkvara`, jaga see ja lisa DFS nimeruumi kaustana `Tarkvara`. Kopeeri sinna 7-Zip, Firefox ja VLC MSI-failid.
 3. Loo GPO-d `U_APP_7Zip`, `U_APP_Firefox`, `U_APP_VLC` (16.4), igal oma turvafilter ja *Delegation* → *Authenticated Users: Read*.
 4. Loo `U_Otseteed` kahe otseteega ja item-level targetinguga (16.5).
 5. Loo `C_AppLocker` VLC reegliga režiimis *Audit only* (16.6).
@@ -242,7 +242,7 @@ gpresult /h C:\Users\Public\gp.html     # sama HTML-aruandena
 
 **Sammud:**
 
-1. **Rühmad** (DC1). GUI: `dsa.msc` → `Labor → Ryhmad` → *New → Group* → `DL_APP_Laoseis` ja `DL_APP_Laoseis_Muutja` (*Domain local*, *Security*) → liikmed nagu tabelis 16.8. PowerShell:
+1. **Rühmad** (AD1). GUI: `dsa.msc` → `Labor → Ryhmad` → *New → Group* → `DL_APP_Laoseis` ja `DL_APP_Laoseis_Muutja` (*Domain local*, *Security*) → liikmed nagu tabelis 16.8. PowerShell:
 
    ```powershell
    $ou = "OU=Ryhmad,OU=Labor,DC=perenimi,DC=local"
@@ -252,7 +252,7 @@ gpresult /h C:\Users\Public\gp.html     # sama HTML-aruandena
    Add-ADGroupMember DL_APP_Laoseis_Muutja -Members GG_Myyk
    ```
 
-2. **Kaustad ja jagamine** (CORE1 konsoolis või DC1-st `Enter-PSSession core1`):
+2. **Kaustad ja jagamine** (AD2 konsoolis või AD1-st `Enter-PSSession ad2`):
 
    ```powershell
    New-Item -ItemType Directory F:\Rakendused\Laoseis\andmed -Force
@@ -262,7 +262,7 @@ gpresult /h C:\Users\Public\gp.html     # sama HTML-aruandena
 
    Jagamisõigus on lai (*Change*), tegeliku õiguse määrab NTFS. `-FolderEnumerationMode AccessBased` lülitab sisse ABE: kasutaja ei näe kaustu, kuhu tal õigust pole.
 
-3. **NTFS-õigused** (CORE1):
+3. **NTFS-õigused** (AD2):
 
    ```powershell
    # Juurkaust: pärimine maha, kõigil ainult selle kausta sisu nägemine
@@ -276,7 +276,7 @@ gpresult /h C:\Users\Public\gp.html     # sama HTML-aruandena
 
    `(OI)(CI)` = õigus pärandub failidele (*object inherit*) ja alamkaustadele (*container inherit*). `Authenticated Users:RX` ilma `(OI)(CI)`-ta kehtib ainult kausta `F:\Rakendused` enda kohta.
 
-4. **DFS** (DC1): `dfsmgmt.msc` → nimeruum `\\perenimi.local\Andmed` → *New Folder* → nimi `Rakendused`, sihtkoht `\\core1\Rakendused`. PowerShell: `New-DfsnFolder -Path "\\perenimi.local\Andmed\Rakendused" -TargetPath "\\core1\Rakendused"`.
+4. **DFS** (AD1): `dfsmgmt.msc` → nimeruum `\\perenimi.local\Andmed` → *New Folder* → nimi `Rakendused`, sihtkoht `\\ad2\Rakendused`. PowerShell: `New-DfsnFolder -Path "\\perenimi.local\Andmed\Rakendused" -TargetPath "\\ad2\Rakendused"`.
 
 5. **Rakendus ja andmed:** kopeeri failid `Laoseis.ps1` ja `laoseis.csv` ([Skriptid/Laoseis](../Skriptid/Laoseis/)) kaustadesse `\\perenimi.local\Andmed\Rakendused\Laoseis\` ja `...\Laoseis\andmed\`. Muuda skripti real `$juur = ...` `perenimi` oma domeeni nimeks. Salvesta skript kodeeringus **UTF-8 with BOM** (Windows PowerShell 5.1 loeb muidu täpitähed valesti).
 
@@ -296,9 +296,9 @@ gpresult /h C:\Users\Public\gp.html     # sama HTML-aruandena
 
 10. **Möödaviigu katse – Mari:** kopeeri `Laoseis.ps1` oma töölauale, ava see Notepadis ja muuda rida `$muutja = $roll.IsInRole(...)` kujule `$muutja = $true`. Käivita koopia (paremklikk → *Run with PowerShell*). Nupp *Salvesta* on nüüd aktiivne – vajuta seda. Tulemus: **„Access to the path … laoseis.csv is denied“**. Proovi ka avada `laoseis.csv` otse Notepadis ja salvestada – sama tulemus. Kustuta koopia.
 
-11. **Rühma muutmine:** lisa DC1-l `GG_Raamatupidamine` rühma `DL_APP_Laoseis_Muutja`. Mari käivitab Laoseisu uuesti **välja logimata** – ikka „ainult vaatamine“. Kontrolli `whoami /groups | findstr Laoseis`: uut rühma pole. Mari logib välja ja sisse → nüüd „muutja“ ja salvestamine õnnestub. Eemalda `GG_Raamatupidamine` rühmast `DL_APP_Laoseis_Muutja` ja kontrolli pärast Mari uut sisselogimist, et ta on jälle vaataja.
+11. **Rühma muutmine:** lisa AD1-l `GG_Raamatupidamine` rühma `DL_APP_Laoseis_Muutja`. Mari käivitab Laoseisu uuesti **välja logimata** – ikka „ainult vaatamine“. Kontrolli `whoami /groups | findstr Laoseis`: uut rühma pole. Mari logib välja ja sisse → nüüd „muutja“ ja salvestamine õnnestub. Eemalda `GG_Raamatupidamine` rühmast `DL_APP_Laoseis_Muutja` ja kontrolli pärast Mari uut sisselogimist, et ta on jälle vaataja.
 
-12. **Efektiivne õigus** (DC1): `\\core1\f$\Rakendused\Laoseis\andmed` → *Properties → Security → Advanced → Effective Access* → *Select a user* → võrdle kasutajaid `liis.lepp`, `mari.maasikas`, `kati.karu`.
+12. **Efektiivne õigus** (AD1): `\\ad2\f$\Rakendused\Laoseis\andmed` → *Properties → Security → Advanced → Effective Access* → *Select a user* → võrdle kasutajaid `liis.lepp`, `mari.maasikas`, `kati.karu`.
 
 **Kontrollpunkt:** tulemused vastavad tabelile „Oodatav tulemus“; Mari möödaviigukatse lõpeb vea „Access denied“; rühmamuudatus jõuab rakendusse pärast uut sisselogimist; `muudatused.log` sisaldab ainult muutjate ridu.
 

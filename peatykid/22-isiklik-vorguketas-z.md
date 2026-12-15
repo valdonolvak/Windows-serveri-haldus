@@ -10,7 +10,7 @@ See peatükk on **iseseisev samm-sammuline juhend**: kõik vajalik on siin koos.
 
 > **NB!** Igas sammus on kaks samaväärset viisi: **A) GUI** ja **B) PowerShell**. Piisab ühest – kui teed GUI juhendi järgi, pole PowerShelli osa vaja (ja vastupidi). AD2 on Server Core, seega AD2 GUI-sammud tehakse AD1-st (Server Manager, MMC-konsoolid).
 
-> **Serverite nimed.** Selles peatükis on serverid **AD1** (Desktop Experience, esmane failiserver) ja **AD2** (Server Core, koopia) nagu peatükis 1. Peatükkides 8, 13–15 on samad rollid nimedega DC1 ja CORE1. Kui oled teinud juba peatüki 15 (ketas `H:`), ära kasuta mõlemat lahendust samade kasutajate jaoks korraga.
+> **Serverite nimed.** Selles peatükis on serverid **AD1** (Desktop Experience, esmane failiserver) ja **AD2** (Server Core, koopia) nagu peatükis 1. Peatükkides 8, 13–15 on samad rollid nimedega AD1 ja AD2. Kui oled teinud juba peatüki 15 (ketas `H:`), ära kasuta mõlemat lahendust samade kasutajate jaoks korraga.
 
 ![Sisselogimisel tekib Z: automaatselt – kuus sammu kliendist kahe serverini](joonised/22-tooskeem.png)
 
